@@ -399,12 +399,14 @@ TEST_CASE("eval_jacobi endpoints for negative integer alpha", "[eval_jacobi][xsf
     // Regression test: nan at x = 1 and x = -1 for a negative integer alpha
     // import mpmath as mp
     // mp.mp.dps = 50
-    // for n, alpha, beta, x in [(3, -2, 0.5, -1), (1, -2, -1, 1), (3, -5, 0.5, 1)]:
+    // for n, alpha, beta, x in [(3, -2, 0.5, -1), (1, -2, -1, 1), (3, -5, 0.5, 1), (2, -2, 0.5, 1),
+    //                          (3, -2, -0.9999999999999999, -1)]:
     //     print(n, alpha, beta, x, repr(float(mp.jacobi(n, alpha, beta, x))))
     SET_FP_FORMAT()
     using test_case = std::tuple<int, double, double, double, double>;
     auto [n, alpha, beta, x, desired] = GENERATE(
-        test_case{3, -2.0, 0.5, -1.0, -2.1875}, test_case{1, -2.0, -1.0, 1.0, -1.0}, test_case{3, -5.0, 0.5, 1.0, -4.0}
+        test_case{3, -2.0, 0.5, -1.0, -2.1875}, test_case{1, -2.0, -1.0, 1.0, -1.0}, test_case{3, -5.0, 0.5, 1.0, -4.0},
+        test_case{2, -2.0, 0.5, 1.0, 0.0}, test_case{3, -2.0, -0.9999999999999999, -1.0, -3.700743415417189e-17}
     );
 
     const double out_int = xsf::eval_jacobi(n, alpha, beta, x);
