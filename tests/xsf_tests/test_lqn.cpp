@@ -3,6 +3,64 @@
 #include <xsf/cpu/legendre.h>
 #include <xsf/mdspan.h>
 
+TEST_CASE("lqn n = 0", "[lqn][xsf_tests]") {
+    // Regression test: lqn wrote out of bounds for n = 0.
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    for x, kind in [(0.5, 2), (3.0, 3)]:
+        X = mpmath.mpf(x)
+        q = mpmath.legenq(0, 0, X, type=kind).real
+        d = mpmath.diff(lambda t: mpmath.legenq(0, 0, t, type=kind).real, X)
+        print(f"x={x!r}: Q_0={float(q)!r} dQ_0={float(d)!r}")
+    z = mpmath.mpc(2, 1)
+    q = mpmath.legenq(0, 0, z, type=3)
+    d = mpmath.diff(lambda t: mpmath.legenq(0, 0, t, type=3), z)
+    print(repr(complex(q)), repr(complex(d)))
+    */
+    SET_FP_FORMAT()
+    const double rtol = 5e-16, sentinel = 12345.0;
+
+    SECTION("real") {
+        using test_case = std::tuple<double, double, double>;
+        auto [x, desired_q, desired_d] = GENERATE(
+            test_case{0.5, 0.5493061443340549, 1.3333333333333333}, test_case{3.0, 0.34657359027997264, -0.125}
+        );
+
+        // a 1-element view with a sentinel on either side
+        std::vector<double> q(3, sentinel), d(3, sentinel);
+        xsf::lqn(x, xsf::cxx::mdspan(q.data() + 1, 1), xsf::cxx::mdspan(d.data() + 1, 1));
+
+        CAPTURE(x, q, d);
+        REQUIRE(q[0] == sentinel);
+        REQUIRE(q[2] == sentinel);
+        REQUIRE(d[0] == sentinel);
+        REQUIRE(d[2] == sentinel);
+        REQUIRE(xsf::extended_relative_error(q[1], desired_q) <= rtol);
+        REQUIRE(xsf::extended_relative_error(d[1], desired_d) <= rtol);
+    }
+
+    SECTION("complex") {
+        const std::complex<double> z(2, 1), desired_q(0.40235947810852507, -0.23182380450040305), desired_d(-0.1, 0.2);
+
+        std::vector<std::complex<double>> q(3, sentinel), d(3, sentinel);
+        xsf::lqn(z, xsf::cxx::mdspan(q.data() + 1, 1), xsf::cxx::mdspan(d.data() + 1, 1));
+
+        CAPTURE(q, d);
+        REQUIRE(q[0] == sentinel);
+        REQUIRE(q[2] == sentinel);
+        REQUIRE(d[0] == sentinel);
+        REQUIRE(d[2] == sentinel);
+        REQUIRE(xsf::extended_relative_error(q[1], desired_q) <= rtol);
+        REQUIRE(xsf::extended_relative_error(d[1], desired_d) <= rtol);
+    }
+}
+
 TEST_CASE("lqn x < -1", "[lqn][real][xsf_tests]") {
     // Regression test for lqn at x < -1: the forward recurrence is unstable
     // there, e.g. Q_30(-951.41) was 9.6e79 instead of -6.97e-103.
