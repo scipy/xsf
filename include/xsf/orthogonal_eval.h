@@ -18,6 +18,14 @@ namespace detail {
         return binom(n + alpha, n);
     }
 
+    // Whether eval_jacobi uses the endpoint values for a negative integer alpha. The bounds keep the int casts in
+    // xsf::beta in range.
+    XSF_HOST_DEVICE inline bool jacobi_endpoint_negint(double n, double alpha, double beta) {
+        const double int_max = cxx::numeric_limits<int>::max();
+        return alpha <= -1 && alpha == cxx::floor(alpha) && n > 0 && n < int_max && alpha >= -int_max &&
+               beta >= -int_max;
+    }
+
     template <typename T>
     XSF_HOST_DEVICE inline T eval_jacobi(double n, double alpha, double beta, T x) {
         double a, b, c, d;
@@ -31,6 +39,16 @@ namespace detail {
             } else if (n > 1) {
                 return ((n + beta) / (2.0 * n)) * (x - 1.0) * eval_jacobi(n - 1.0, 1.0, beta, x);
             }
+        }
+
+        // hyp2f1 has a pole at c = alpha + 1 = 0, -1, ..., so use P_n(1) = binom(n + alpha, n) and
+        // P_n(-1) = (-1)^n binom(n + beta, n) (DLMF Table 18.6.1)
+        if ((x == 1.0 || (x == -1.0 && n == cxx::floor(n))) && jacobi_endpoint_negint(n, alpha, beta)) {
+            const double ab = x == 1.0 ? alpha : beta;
+            // exact zeros, for which binom and binom_alpha can flag an overflow
+            const double e =
+                ab < 0 && ab == cxx::floor(ab) && (n + ab >= 0 || n != cxx::floor(n)) ? 0.0 : binom_alpha(n, ab);
+            return x == 1.0 || cxx::fmod(n, 2.0) == 0 ? e : -e;
         }
 
         d = binom(n + alpha, n);
@@ -55,6 +73,9 @@ namespace detail {
             return 0.5 * (2.0 * (alpha + 1.0) + (alpha + beta + 2.0) * (x - 1.0));
         } else if (alpha == -1 && cxx::abs(beta) == 1) {
             return ((n + beta) / (2.0 * n)) * (x - 1.0) * eval_jacobi(n - 1.0, 1.0, beta, x);
+        } else if ((x == 1 || x == -1) && jacobi_endpoint_negint(n, alpha, beta)) {
+            // the recurrence below divides by zero
+            return eval_jacobi(static_cast<double>(n), alpha, beta, x);
         } else {
             d = (alpha + beta + 2.0) * (x - 1.0) / (2.0 * (alpha + 1.0));
             p = d + 1.0;
