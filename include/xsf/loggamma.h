@@ -50,7 +50,13 @@ namespace detail {
         cxx::complex<double> rz = 1.0 / z;
         cxx::complex<double> rzz = rz / z;
 
-        return (z - 0.5) * cxx::log(z) - z + loggamma_HLOG2PI + rz * evalpoly(coeffs, 7, rzz);
+        cxx::complex<double> logz = cxx::log(z);
+        cxx::complex<double> w = (z - 0.5) * logz - z;
+        if (cxx::isfinite(z.real()) && cxx::abs(logz.imag()) < cxx::numeric_limits<double>::min()) {
+            // arg(z) ~ y/x underflows, so use Im((z - 1/2) log(z) - z) = y (log(x) - 1/(2x))
+            w.imag(z.imag() * (logz.real() - 0.5 / z.real()));
+        }
+        return w + loggamma_HLOG2PI + rz * evalpoly(coeffs, 7, rzz);
     }
 
     XSF_HOST_DEVICE inline cxx::complex<double> loggamma_recurrence(cxx::complex<double> z) {

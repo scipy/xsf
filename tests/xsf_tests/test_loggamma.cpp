@@ -39,3 +39,27 @@ TEST_CASE("loggamma, gammaln are +0 at 1 and 2", "[loggamma][gammaln][xsf_tests]
         REQUIRE_FALSE(std::signbit(xsf::gammaln(x)));
     }
 }
+
+TEST_CASE("loggamma complex, tiny imag near the real axis", "[loggamma][xsf_tests]") {
+    // Regression test: the imaginary part lost the (x - 1/2) arg(z) term when arg(z) underflowed.
+    /*
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    for z in [1e100 + 1e-300j, 8.98846567431105e307 - 1e-30j]:
+        print(repr(z), repr(float(mpmath.loggamma(mpmath.mpc(z)).imag)))
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<std::complex<double>, double>;
+    auto [z, desired] = GENERATE(
+        test_case{{1e100, 1e-300}, 2.302585092994046e-298},
+        test_case{{8.98846567431105e307, -1e-30}, -7.090895657128241e-28}
+    );
+
+    const double rtol = 1e-15;
+    const double out = xsf::loggamma(z).imag();
+    const double error = xsf::extended_relative_error(out, desired);
+    CAPTURE(z, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
