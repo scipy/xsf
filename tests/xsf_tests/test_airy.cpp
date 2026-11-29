@@ -186,6 +186,11 @@ TEST_CASE("airy complex x < -1 phase", "[airy][xsf_tests]") {
     CAPTURE(z, out_ai, out_aip, out_bi, out_bip, error, rtol);
     REQUIRE(error <= rtol);
 
+    // exp(zeta) with zeta = (2/3) z^(3/2) is conjugated for x - 0j
+    if (std::signbit(im)) {
+        aie = std::conj(aie);
+        aipe = std::conj(aipe);
+    }
     xsf::airye(z, out_ai, out_aip, out_bi, out_bip);
     error = (std::abs(out_ai - aie) + std::abs(out_bi - bi)) / amp +
             (std::abs(out_aip - aipe) + std::abs(out_bip - bip)) / amp_p;

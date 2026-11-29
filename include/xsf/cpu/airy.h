@@ -310,18 +310,15 @@ void airye(std::complex<T> z, std::complex<T> &ai, std::complex<T> &aip, std::co
     int kode = 2; /* Exponential scaling */
     int nz, ierr;
 
-    // As in airy, but zeta = -i t with t = (2/3) |x|^(3/2) in double-double,
-    // so Bi and Bi' are not scaled, and Ai and Ai' are scaled by exp(-i t)
+    // As in airy. Here zeta = -+i (2/3) |x|^(3/2) for x +- 0j (DLMF 9.7.1), so Ai and Ai'
+    // are scaled by exp(zeta), and Bi and Bi' are not, as Re zeta = 0.
     if (z.imag() == 0 && z.real() < -1 && z.real() >= detail::airy_cephes_min) {
-        double r[4], x = -z.real(), s = std::sqrt(x), e, ss = cephes::detail::two_prod(s, s, &e);
-        cephes::airy(-x, &r[0], &r[1], &r[2], &r[3]);
-        cephes::detail::double_double t = cephes::detail::double_double(s, ((x - ss) - e) / (2.0 * s)) * x *
-                                          (cephes::detail::double_double(2.0) / 3.0);
-        std::complex<double> scale = std::polar(1.0, -t.hi) * std::polar(1.0, -t.lo);
-        ai = r[0] * scale;
-        aip = r[1] * scale;
-        bi = r[2];
-        bip = r[3];
+        airy(z, ai, aip, bi, bip);
+        cephes::detail::double_double t = cephes::detail::airy_zeta(z.real());
+        double sign = std::signbit(z.imag()) ? 1.0 : -1.0;
+        std::complex<double> scale = std::polar(1.0, sign * t.hi) * std::polar(1.0, sign * t.lo);
+        ai *= scale;
+        aip *= scale;
         return;
     }
 
@@ -359,12 +356,9 @@ void airye(T z, T &ai, T &aip, T &bi, T &bip) {
 
     // Bi and Bi' are not scaled for z < 0, see the complex airye
     if (z < -1 && z >= detail::airy_cephes_min) {
-        double r[4];
-        cephes::airy(z, &r[0], &r[1], &r[2], &r[3]);
+        cephes::airy(z, &ai, &aip, &bi, &bip);
         ai = NAN;
         aip = NAN;
-        bi = r[2];
-        bip = r[3];
         return;
     }
 
