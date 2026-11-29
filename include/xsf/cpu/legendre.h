@@ -1062,7 +1062,7 @@ void lqmn(std::complex<T> z, OutputMat1 cqm, OutputMat2 cqd) {
 
     T xc = abs(z);
     ls = 0;
-    if ((imag(z) == 0) || (xc < 1)) {
+    if ((imag(z) == 0) || (xc <= 1)) {
         ls = 1;
     }
     if (xc > 1) {
