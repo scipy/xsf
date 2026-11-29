@@ -1,6 +1,7 @@
 #include "../testing_utils.h"
 
 #include <xsf/cephes/hyp2f1.h>
+#include <xsf/hyp2f1.h>
 
 TEST_CASE("cephes::hyp2f1 with b == -a", "[cephes::hyp2f1][xsf_tests]") {
     // Regression test for gh-460 (https://github.com/scipy/xsf/issues/460):
@@ -36,4 +37,32 @@ TEST_CASE("cephes::hyp2f1 with large c", "[cephes::hyp2f1][xsf_tests]") {
     const double inf = std::numeric_limits<double>::infinity();
     REQUIRE(std::isnan(xsf::cephes::hyp2f1(1e17, 0.5, 1e17, nan)));
     REQUIRE(xsf::cephes::hyp2f1(1e17 - 1e7, 1e7 + 0.5, 1e17, 0.5) == inf);
+}
+
+TEST_CASE("hyp2f1 complex with c - a near an integer", "[hyp2f1][xsf_tests]") {
+    // Regression test: the 1/z transform was wrong when c - a was within rounding of an integer.
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import math, mpmath
+
+    mpmath.mp.dps = 50
+
+    for c in [math.nextafter(3, 0), math.nextafter(3, 4)]:
+        print(f"hyp2f1(1, 2, {c!r}, 0.85+0.71j) = {complex(mpmath.hyp2f1(1, 2, c, 0.85 + 0.71j))!r}")
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<double, std::complex<double>>;
+    auto [c, desired] = GENERATE(
+        test_case{std::nextafter(3.0, 0.0), {0.8933822971360819, 1.0387743676674337}},
+        test_case{std::nextafter(3.0, 4.0), {0.8933822971360822, 1.0387743676674335}}
+    );
+
+    const std::complex<double> z{0.85, 0.71};
+    const std::complex<double> out = xsf::hyp2f1(1.0, 2.0, c, z);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 5e-14;
+    CAPTURE(c, z, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
 }
