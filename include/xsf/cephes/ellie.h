@@ -269,11 +269,10 @@ namespace cephes {
             denom = 1 - temp * t * t;
             if (cxx::abs(denom) > 10 * detail::MACHEP) {
                 t = t * (1.0 + temp) / denom;
-                mod = (lphi + M_PI_2) / M_PI;
             } else {
                 t = cxx::tan(lphi);
-                mod = static_cast<int>(cxx::floor((lphi - cxx::atan(t)) / M_PI));
             }
+            mod = static_cast<int>(cxx::round((lphi - cxx::atan(t)) / M_PI));
             c = (a - b) / 2.0;
             temp = cxx::sqrt(a * b);
             a = (a + b) / 2.0;
