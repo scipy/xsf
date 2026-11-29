@@ -77,3 +77,32 @@ TEST_CASE("lambertw nan inf", "[lambertw][xsf_tests]") {
     w = xsf::lambertw(-inf, 0, 1e-14);
     REQUIRE(std::isnan(w));
 }
+
+TEST_CASE("lambertw branch point", "[lambertw][xsf_tests]") {
+    // Regression test: lambertw was nan at the double -1/e and inaccurate next to it.
+    /*
+    from mpmath import mp, lambertw
+
+    mp.dps = 50
+    z0 = -0.36787944117144233  # the double nearest to -1/e, below -1/e
+    z1 = -0.3678794411714423  # the next double above z0
+    z2 = z0 - 9e-6  # the k = 1 case below uses Im z = -0.0, approached from below
+    for z, k in [(z0, 0), (z0, -1), (complex(z2, -1e-300), 1), (z1, 0), (z1, -1)]:
+        print(f"lambertw({z!r}, {k}) = {complex(lambertw(z, k))!r}")
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<std::complex<double>, long, std::complex<double>>;
+    auto [z, k, desired] = GENERATE(
+        test_case{{-0.36787944117144233, 0.0}, 0, {-1.0, 8.220079714836618e-09}},
+        test_case{{-0.36787944117144233, 0.0}, -1, {-1.0, -8.220079714836618e-09}},
+        test_case{{-0.3678884411714423, -0.0}, 1, {-0.9999836904996638, 0.006994879656494057}},
+        test_case{{-0.3678794411714423, 0.0}, 0, {-0.9999999846957459, 0.0}},
+        test_case{{-0.3678794411714423, 0.0}, -1, {-1.0000000153042543, 0.0}}
+    );
+
+    const std::complex<double> w = xsf::lambertw(z, k, 1e-8);
+    const double error = xsf::extended_relative_error(w, desired);
+    const double rtol = 1e-15;
+    CAPTURE(z, k, w, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
