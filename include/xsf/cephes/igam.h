@@ -189,7 +189,7 @@ namespace cephes {
 
             /* continued fraction */
             y = 1.0 - a;
-            z = x + y + 1.0;
+            z = (x - a) + 2.0;
             c = 0.0;
             pkm2 = 1.0;
             qkm2 = x;

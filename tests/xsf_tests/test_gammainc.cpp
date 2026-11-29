@@ -70,3 +70,38 @@ TEST_CASE("gammaincc tiny a", "[gammaincc][xsf_tests]") {
     CAPTURE(a, x, out, desired, error, rtol);
     REQUIRE(error <= rtol);
 }
+
+/*
+If you want to check the expected values below with mpmath, this is the script.
+It uses the uniform expansion of DLMF 8.12 up to c_1, as
+mpmath.gammainc is too slow for these a.
+
+from mpmath import mp, mpf, sqrt, log, exp, erfc, pi
+
+mp.dps = 60
+
+for a, x in [(1e16, 1.00000006e16), (1e18, 1.000000005e18)]:
+    a, x = mpf(a), mpf(x)
+    lam = x / a
+    mu = lam - 1
+    eta = sqrt(2 * (mu - log(lam)))
+    c0 = 1 / mu - 1 / eta
+    c1 = 1 / eta**3 - 1 / mu**3 - 1 / mu**2 - 1 / (12 * mu)
+    q = erfc(eta * sqrt(a / 2)) / 2 + exp(-a * eta**2 / 2) / sqrt(2 * pi * a) * (c0 + c1 / a)
+    print(f"({float(a)!r}, {float(x)!r}): {float(q)!r}")
+*/
+
+TEST_CASE("gammaincc huge a continued fraction", "[gammaincc][xsf_tests]") {
+    // Regression test: the continued fraction lost the 1 in 1 - a for a > 2^53 (relative error 2e-9).
+    SET_FP_FORMAT()
+    using test_case = std::tuple<double, double, double>;
+    auto [a, x, desired] = GENERATE(
+        test_case{1e16, 1.00000006e16, 9.8658835389092e-10}, test_case{1e18, 1.000000005e18, 2.8665158377295024e-07}
+    );
+
+    const double out = xsf::gammaincc(a, x);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 1e-13;
+    CAPTURE(a, x, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
