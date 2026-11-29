@@ -14,6 +14,14 @@ namespace detail {
             return std::numeric_limits<double>::quiet_NaN();
         }
 
+        // Whole-number n: the polynomial recurrence where hyp1f1 loses accuracy (x < 0 or large n x)
+        if constexpr (std::is_same_v<T, double>) {
+            if (n >= 0 && n == std::floor(n) && n <= std::numeric_limits<int>::max() &&
+                (n == 0 || (n > 1 && (x < 0 || n * x > 2 * (alpha + 1))))) {
+                return eval_genlaguerre_l(static_cast<int>(n), alpha, x);
+            }
+        }
+
         const double d = binom_alpha(n, alpha);
         return d * hyp1f1(-n, alpha + 1.0, x);
     }
