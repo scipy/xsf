@@ -90,3 +90,47 @@ TEST_CASE("wright_bessel asymptotic overflow", "[wright_bessel][xsf_tests]") {
         REQUIRE(error <= rtol);
     }
 }
+
+TEST_CASE("wright_bessel failed quadrature", "[wright_bessel][xsf_tests]") {
+    // Regression test: the quadrature of the integral representation summed to a
+    // non-positive number, so log_wright_bessel returned NaN or -inf, and
+    // wright_bessel -inf or 0.
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 40
+
+    def log_wright_bessel(a, b, x):
+        # log-sum-exp of the series terms around the largest one
+        a, b, x = map(mpmath.mpf, (a, b, x))
+        k = int(x)
+        for _ in range(50):
+            k = int(x * (a * k + b) ** -a)
+        w = 30 * int(k**0.5) + 100
+        t = lambda j: j * mpmath.log(x) - mpmath.loggamma(j + 1) - mpmath.loggamma(a * j + b)
+        ts = [t(j) for j in range(max(k - w, 0), k + w)]
+        m = max(ts)
+        return m + mpmath.log(mpmath.fsum(mpmath.exp(s - m) for s in ts))
+
+    for a, b, x in [(0.001, 100, 1e5), (0.05, 178.47, 2.01), (0.5, 100, 1e4)]:
+        print(f"log_wright_bessel({a}, {b}, {x}) = {float(log_wright_bessel(a, b, x))!r}")
+    for a, b, x in [(0.5, 100, 1e4), (0.1, 50, 3000)]:
+        print(f"wright_bessel({a}, {b}, {x}) = {float(mpmath.exp(log_wright_bessel(a, b, x)))!r}")
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<bool, double, double, double, double>;
+    auto [log_wb, a, b, x, desired] = GENERATE(
+        test_case{true, 0.001, 100, 1e5, 99143.46519165653}, test_case{true, 0.05, 178.47, 2.01, -743.5695142661981},
+        test_case{true, 0.5, 100, 1e4, 300.2960914058538}, test_case{false, 0.5, 100, 1e4, 2.6117730406790956e+130},
+        test_case{false, 0.1, 50, 3000, INFINITY}
+    );
+
+    const double out = log_wb ? xsf::log_wright_bessel(a, b, x) : xsf::wright_bessel(a, b, x);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 1e-11;
+    CAPTURE(log_wb, a, b, x, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}

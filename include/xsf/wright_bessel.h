@@ -83,7 +83,7 @@ namespace detail {
     }
 
     template <bool log_wb>
-    XSF_HOST_DEVICE inline double wb_large_a(double a, double b, double x, int n) {
+    XSF_HOST_DEVICE inline double wb_large_a(double a, double b, double x, int n, double min_exponent = 0) {
         /* 2. Taylor series expansion in x=0, for large a.
          *
          * Phi(a, b, x) = sum_k x^k / k! / Gamma(a*k + b)
@@ -101,8 +101,9 @@ namespace detail {
         double res = 0;
         double lnx = cxx::log(x);
         // For numerical stability, we factor out the maximum term exp(..) with k=k_max
-        // but only if it is larger than 0.
-        double max_exponent = cxx::fmax(0., k_max * lnx - cephes::lgam(k_max + 1) - cephes::lgam(a * k_max + b));
+        // but only if it is larger than exp(min_exponent).
+        double max_exponent =
+            cxx::fmax(min_exponent, k_max * lnx - cephes::lgam(k_max + 1) - cephes::lgam(a * k_max + b));
         int kstart = nstart;
         if (log_wb && nstart == 0 && b > 0) {
             // For the log, if the k=0 term is the largest, factor it out instead and add the
@@ -688,6 +689,19 @@ namespace detail {
         // (b-a)/2.0 * np.sum(w*func(y, *args), axis=-1)
         res2 *= M_PI / 2.0;
         res2 *= cxx::pow(eps, 1 - b);
+
+        if (!(res1 + res2 > 0)) {
+            /* Phi > 0, so the quadrature failed. Sum the series around its largest
+             * term instead. By Stirling, the b-free k_max of wb_large_a overshoots
+             * the peak by at most b, and the terms spread by about sqrt(k_max).
+             * k_max <= 1e9 keeps the int indices in range and n below 7e5. The
+             * scale exp(-MAXLOG/2) keeps tiny terms normal (Phi >= rgamma(b)). */
+            double k_max = cxx::pow(cxx::pow(a, -a) * x, 1 / (1 + a));
+            if (k_max <= 1e9) {
+                int n = static_cast<int>(20 * (cxx::sqrt(k_max) + b + 1));
+                return wb_large_a<log_wb>(a, b, x, n, -cephes::detail::MAXLOG / 2);
+            }
+        }
 
         if (!log_wb) {
             // Remember the factored out exp_term from wb_Kmod and wb_P
