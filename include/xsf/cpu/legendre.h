@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../cephes/dd_real.h"
 #include "../error.h"
 #include "dual.h"
 #include "recur.h"
@@ -711,6 +712,14 @@ XSF_HOST_DEVICE T lq0(T x) {
     return cxx::copysign(cxx::log1p(t) / 2, x);
 }
 
+// |z| > 1, where a = abs(z) can round to 1 for |z| != 1: then use |z|^2 - 1 in double-double (if T fits in a double)
+template <typename T>
+bool lq_outside(std::complex<T> z, T a) {
+    using cephes::detail::square;
+    const bool fits = std::numeric_limits<T>::digits <= std::numeric_limits<double>::digits;
+    return a > 1 || (a == 1 && fits && (square(real(z)) - 1.0 + square(imag(z))).hi > 0);
+}
+
 // Q_0(z) = log(ls * (1 + z) / (1 - z)) / 2 for complex z, with ls = -1 for |z| > 1, else 1.
 // The quotient loses digits for |z| < 1/2 and |z| > 2, where Q_0(z) = atanh(w), w = z or 1 / z,
 // so use Re atanh(w) = log1p(t) / 4, Im atanh(w) = atan2(2 Im(w), 1 - |w|^2) / 2, t = 4 Re(w) / |1 - w|^2.
@@ -728,7 +737,7 @@ std::complex<T> lq0(std::complex<T> z) {
     std::complex<T> w = a > 2 ? static_cast<T>(1) / z : z;
     T t = 4 * real(w) / std::norm(static_cast<T>(1) - w);
     if (a >= 0.5 && a <= 2) {
-        T ls = a > 1 ? -1 : 1;
+        T ls = lq_outside(z, a) ? -1 : 1;
         std::complex<T> q = std::log(ls * (static_cast<T>(1) + z) / (static_cast<T>(1) - z)) / static_cast<T>(2);
         if (t >= -0.5 && t <= 1) {
             q.real(cxx::log1p(t) / 4);
@@ -1080,7 +1089,7 @@ void lqmn(std::complex<T> z, OutputMat1 cqm, OutputMat2 cqd) {
     if ((imag(z) == 0) || (xc <= 1)) {
         ls = 1;
     }
-    if (xc > 1) {
+    if (lq_outside(z, xc)) {
         ls = -1;
     }
     zs = static_cast<T>(ls) * (static_cast<T>(1) - z * z);
