@@ -30,6 +30,35 @@ TEST_CASE("besselpoly large a", "[besselpoly][xsf_tests]") {
     REQUIRE(error <= rtol);
 }
 
+TEST_CASE("besselpoly negative a", "[besselpoly][xsf_tests]") {
+    // Regression test: a < 0 with integer nu returned NaN from log(a).
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    for a, lmb, nu in [(-1.0, -1.0, -1.0), (-2.0, 0.0, 1.0), (-7.0, 0.0, 0.0)]:
+        f = lambda t: t**lmb * mpmath.besselj(nu, 2 * a * t)
+        res = mpmath.quad(f, mpmath.linspace(0, 1, 50))
+        print(f"besselpoly({a!r}, {lmb!r}, {nu!r}) = {float(res)!r}")
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<double, double, double, double>;
+    auto [a, lmb, nu, desired] = GENERATE(
+        test_case{-1.0, -1.0, -1.0, 0.8490454854401532}, test_case{-2.0, 0.0, 1.0, -0.3492874524659618},
+        test_case{-7.0, 0.0, 0.0, 0.08004841666588781}
+    );
+
+    const double out = xsf::besselpoly(a, lmb, nu);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 1e-14;
+    CAPTURE(a, lmb, nu, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
+
 TEST_CASE("besselpoly large integer nu", "[besselpoly][xsf_tests]") {
     // Regression test: cephes::jv overflowed in its backward recurrence for
     // integer orders where J is tiny, so the Neumann series returned NaN.
