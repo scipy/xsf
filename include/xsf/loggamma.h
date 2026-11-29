@@ -169,6 +169,10 @@ XSF_HOST_DEVICE inline cxx::complex<double> rgamma(cxx::complex<double> z) {
         // Zeros at 0, -1, -2, ...
         return 0.0;
     }
+    if (z.imag() == 0 && -178 < z.real() && z.real() < cephes::detail::MAXGAM) {
+        // The real 1/Gamma is more accurate, and does not underflow or overflow too early here.
+        return {cephes::rgamma(z.real()), cxx::copysign(0.0, z.imag())};
+    }
     cxx::complex<double> lg = loggamma(z);
     if (lg.real() == cxx::numeric_limits<double>::infinity()) {
         return {0.0, cxx::copysign(0.0, z.imag())};
