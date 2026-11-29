@@ -1744,7 +1744,12 @@ namespace specfun {
 
         int ndiv, nn, i;
         double a = 0.0, delta, q1, q2, qq, a1, a2;
+        const double tiny_q = 1e-160;
 
+        if ((m == 0) && (fabs(q) < tiny_q)) {
+            // DLMF 28.6.1; the secant starting points in refine can coincide here
+            return (-0.5 * q) * q;
+        }
         if ((m <= 12) || (q <= 3.0 * m) || (q > m * m)) {
             a = cv0(kd, m, q);
             if ((q != 0.0) && (m != 2)) {
