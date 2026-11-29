@@ -5892,7 +5892,8 @@ namespace specfun {
                             df[j - 1] = f;
                         }
                         if (fabs(f) > 1.0e+100) {
-                            for (int k1 = 1; k1 <= j; k1++) {
+                            // df[kb] belongs to the backward recurrence
+                            for (int k1 = 1; k1 <= cxx::min(j, kb); k1++) {
                                 df[k1 - 1] *= 1.0e-100;
                             }
                             f *= 1.0e-100;
