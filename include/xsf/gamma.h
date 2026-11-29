@@ -57,6 +57,11 @@ XSF_HOST_DEVICE inline cxx::complex<double> gamma(cxx::complex<double> z) {
         set_error("gamma", SF_ERROR_SINGULAR, NULL);
         return {cxx::numeric_limits<double>::quiet_NaN(), cxx::numeric_limits<double>::quiet_NaN()};
     }
+    const double maxgam = cephes::detail::MAXGAM;
+    if (z.imag() == 0 && -(maxgam - 1) < z.real() && z.real() < maxgam) {
+        // The real Gamma is more accurate, and its reflection formula cannot overflow here.
+        return {cephes::Gamma(z.real()), cxx::copysign(0.0, z.imag())};
+    }
 
     if (z.real() <= -cxx::ldexp(1.0, cxx::numeric_limits<double>::digits)) {
         // For real(z) <= -2**53, every representable real part has even-integer
