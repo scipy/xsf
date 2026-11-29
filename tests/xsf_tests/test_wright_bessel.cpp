@@ -45,6 +45,41 @@ TEST_CASE("log_wright_bessel result close to 0", "[log_wright_bessel][xsf_tests]
     REQUIRE(error <= rtol);
 }
 
+TEST_CASE("wright_bessel a * x overflow", "[wright_bessel][xsf_tests]") {
+    // Regression test: in the large-x asymptotic expansion, Z = (a*x)^(1/(1+a)) was inf
+    // when a * x overflowed, so log_wright_bessel returned NaN or inf.
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 40
+
+    def log_wright_bessel(a, b, x):
+        # leading terms of the asymptotic expansion; the O(1/Z) terms are far below eps here
+        a, b, x = map(mpmath.mpf, (a, b, x))
+        Z = (a * x) ** (1 / (1 + a))
+        return (1 + a) / a * Z + (0.5 - b) * mpmath.log(Z) - mpmath.log(2 * mpmath.pi * (1 + a)) / 2
+
+    for a, b, x in [(2, 30, 1e308), (1.5, 0.3, 1.5e308)]:
+        print(f"log_wright_bessel({a}, {b}, {x}) = {float(log_wright_bessel(a, b, x))!r}")
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<double, double, double, double>;
+    auto [a, b, x, desired] = GENERATE(
+        test_case{2, 30, 1e308, 8.772053214638599e+102}, test_case{1.5, 0.3, 1.5e308, 3.6536063790548135e+123}
+    );
+
+    const double out = xsf::log_wright_bessel(a, b, x);
+    // Z has a relative error of about log(a*x) * eps from the rounded exponent 1/(1+a)
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 1e-12;
+    CAPTURE(a, b, x, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+    REQUIRE(xsf::wright_bessel(a, b, x) == INFINITY);
+}
+
 TEST_CASE("wright_bessel asymptotic overflow", "[wright_bessel][xsf_tests]") {
     // Regression test: in the large-x asymptotic expansion, pow(Z, 0.5 - b) * exp(.../a * Z)
     // overflowed in exp (or underflowed in pow) before the product was formed, so the

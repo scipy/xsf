@@ -472,6 +472,10 @@ namespace detail {
                   898376974770592. * A[2] - 156998277198784. * a + 573840801152.));
 
         double Z = cxx::pow(a * x, 1 / Ap1[1]);
+        if (cxx::isinf(Z)) {
+            // a * x overflowed, but Z does not
+            Z = cxx::pow(a, 1 / Ap1[1]) * cxx::pow(x, 1 / Ap1[1]);
+        }
         double Zp = 1.;
         double res = C[0];
         for (int k = 1; k < 9; k++) {
@@ -479,9 +483,6 @@ namespace detail {
             res += (k % 2 == 0 ? 1 : -1) * C[k] * Zp;
         }
         const double max_exp = 700;
-        if (!log_wb && cxx::isinf(Z)) {
-            return cxx::numeric_limits<double>::infinity();
-        }
         if (!log_wb && Ap1[1] / a * Z <= max_exp) {
             res *= cxx::pow(Z, 0.5 - b) * cxx::exp(Ap1[1] / a * Z);
         } else {
