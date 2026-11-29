@@ -96,3 +96,39 @@ TEST_CASE("lqmn complex 1 < |z| < 1.0001", "[lqmn][xsf_tests]") {
     CAPTURE(z, m, q[m * (n + 1) + n], desired, error, rtol);
     REQUIRE(error <= rtol);
 }
+
+TEST_CASE("lqmn complex abs(z) == 1", "[lqmn][xsf_tests]") {
+    // Regression test: lqmn returned NaN or inf for complex z with abs(z) == 1.
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    for z in [1j, 0.28 + 0.96j]:
+        z = mpmath.mpc(z)
+        q = mpmath.chop(mpmath.legenq(3, 1, z, type=2))
+        d = mpmath.diff(lambda t: mpmath.legenq(0, 0, t, type=2), z)
+        print(repr(complex(q)), repr(complex(d)))
+    */
+    SET_FP_FORMAT()
+    const double rtol = 1e-15;
+    const int m = 1, n = 3;
+
+    using test_case = std::tuple<std::complex<double>, std::complex<double>, std::complex<double>>;
+    auto [z, desired_q, desired_d] = GENERATE(
+        test_case{{0.0, 1.0}, {0.0, 19.89598154746799}, {0.5, 0.0}},
+        test_case{{0.28, 0.96}, {11.167540892337268, 15.542883693804391}, {0.5, 0.14583333333333334}}
+    );
+
+    std::vector<std::complex<double>> q((m + 1) * (n + 1)), d((m + 1) * (n + 1));
+    xsf::lqmn(z, xsf::cxx::mdspan(q.data(), m + 1, n + 1), xsf::cxx::mdspan(d.data(), m + 1, n + 1));
+
+    const double error_q = xsf::extended_relative_error(q[m * (n + 1) + n], desired_q);
+    const double error_d = xsf::extended_relative_error(d[0], desired_d);
+    CAPTURE(z, q[m * (n + 1) + n], desired_q, error_q, d[0], desired_d, error_d, rtol);
+    REQUIRE(error_q <= rtol);
+    REQUIRE(error_d <= rtol);
+}
