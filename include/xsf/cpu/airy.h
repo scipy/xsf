@@ -357,10 +357,12 @@ void airye(T z, T &ai, T &aip, T &bi, T &bip) {
 
 template <typename T>
 void airy(T x, T &ai, T &aip, T &bi, T &bip) {
-    /* For x <= 10, use Cephes as it's slightly faster.
+    /* For -2**34 <= x <= 10, use Cephes as it's slightly faster.
      * For x > 10, use AMOS as it's more accurate.
+     * For x < -2**34, the Cephes phase loses accuracy, so use AMOS, which
+     * returns NaN with SF_ERROR_NO_RESULT for about abs(x) > 2**34.
      */
-    if (x > 10) {
+    if (x < -17179869184.0 || x > 10) {
         std::complex<T> zai, zaip, zbi, zbip;
         airy(std::complex(x), zai, zaip, zbi, zbip);
         ai = std::real(zai);

@@ -105,3 +105,14 @@ TEST_CASE("airy real x < -10 phase", "[airy][xsf_tests]") {
     CAPTURE(x, out_ai, out_aip, out_bi, out_bip, error, rtol);
     REQUIRE(error <= rtol);
 }
+
+TEST_CASE("airy real x < -2**34 nan", "[airy][xsf_tests]") {
+    // For x < -2**34, AMOS has no result (NaN), as before the switch to Cephes.
+    double ai, aip, bi, bip;
+    xsf::airy(-1e24, ai, aip, bi, bip);
+    CAPTURE(ai, aip, bi, bip);
+    REQUIRE(std::isnan(ai));
+    REQUIRE(std::isnan(aip));
+    REQUIRE(std::isnan(bi));
+    REQUIRE(std::isnan(bip));
+}
