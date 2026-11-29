@@ -1258,6 +1258,15 @@ inline std::complex<double> cyl_hankel_1(double v, std::complex<double> z) {
     }
     nz = amos::besh(z, v, kode, m, n, &cy, &ierr);
     set_error_and_nan("hankel1:", ierr_to_sferr(nz, ierr), cy);
+    if (ierr == 0 && z.imag() == 0 && z.real() > 0 && z.real() <= v &&
+        std::abs(cy.real()) < 0.1 * std::abs(cy.imag())) {
+        // AMOS loses Re H1_v(x) = J_v(x) (DLMF 10.4.3) when |J_v(x)| << |Y_v(x)|; J_v has no zeros in (0, v]
+        std::complex<double> cy_j;
+        amos::besj(z, v, kode, n, &cy_j, &ierr);
+        if (ierr == 0) {
+            cy.real(cy_j.real());
+        }
+    }
     if (sign == -1) {
         cy = detail::rotate(cy, v);
     }
@@ -1293,6 +1302,15 @@ inline std::complex<double> cyl_hankel_2(double v, std::complex<double> z) {
     }
     nz = amos::besh(z, v, kode, m, n, &cy, &ierr);
     set_error_and_nan("hankel2:", ierr_to_sferr(nz, ierr), cy);
+    if (ierr == 0 && z.imag() == 0 && z.real() > 0 && z.real() <= v &&
+        std::abs(cy.real()) < 0.1 * std::abs(cy.imag())) {
+        // AMOS loses Re H2_v(x) = J_v(x) (DLMF 10.4.3) when |J_v(x)| << |Y_v(x)|; J_v has no zeros in (0, v]
+        std::complex<double> cy_j;
+        amos::besj(z, v, kode, n, &cy_j, &ierr);
+        if (ierr == 0) {
+            cy.real(cy_j.real());
+        }
+    }
     if (sign == -1) {
         cy = detail::rotate(cy, -v);
     }
