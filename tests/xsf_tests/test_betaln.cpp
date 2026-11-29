@@ -62,3 +62,25 @@ TEST_CASE("betaln subnormal arguments with a + b == 0", "[betaln][xsf_tests]") {
     // Regression test for gh-540: Gamma(b) overflowed, and multiplying by rgamma(0) gave NaN.
     REQUIRE(xsf::betaln(5e-309, -5e-309) == -std::numeric_limits<double>::infinity());
 }
+
+TEST_CASE("betaln at the Gamma overflow threshold", "[betaln][xsf_tests]") {
+    // Regression test: Gamma(MAXGAM) overflows, so betaln returned -inf or inf when a + b or a was MAXGAM.
+
+    /*
+    from mpmath import mp, mpf, beta, log
+    mp.dps = 50
+    for a, b in [(170.3743769563027, 1.25), (171.6243769563027, -0.5)]:
+        print(repr(float(log(abs(beta(mpf(a), mpf(b)))))))
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<double, double, double>;
+    auto [a, b, desired] = GENERATE(
+        test_case{170.3743769563027, 1.25, -6.5216853817477585}, test_case{171.6243769563027, -0.5, 3.8359769830410713}
+    );
+
+    const double out = xsf::betaln(a, b);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 2e-13;
+    CAPTURE(a, b, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
