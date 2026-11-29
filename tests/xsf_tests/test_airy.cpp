@@ -116,3 +116,87 @@ TEST_CASE("airy real x < -2**34 nan", "[airy][xsf_tests]") {
     REQUIRE(std::isnan(bi));
     REQUIRE(std::isnan(bip));
 }
+
+TEST_CASE("airy complex x < -1 phase", "[airy][xsf_tests]") {
+    // Regression test: airy and airye at x +- 0j, and the real airye Bi and Bi',
+    // used AMOS for x < -1, which loses the phase like gh-532 (error relative to
+    // the amplitude ~1e-7 at x = -1e6) and returns NaN at x = -2**34.
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 60
+
+    for x in [-1e6, -1e10 - 1, -2.0**34]:
+        x = mpmath.mpf(x)
+        ai, aip = mpmath.airyai(x), mpmath.airyai(x, derivative=1)
+        bi, bip = mpmath.airybi(x), mpmath.airybi(x, derivative=1)
+        s = mpmath.exp(-2j * (-x) ** 1.5 / 3)
+        print(
+            f"{float(x)!r}, {float(ai)!r}, {float(aip)!r}, {float(bi)!r}, {float(bip)!r}, "
+            f"{complex(ai * s)!r}, {complex(aip * s)!r}"
+        )
+    */
+    SET_FP_FORMAT()
+    using cdouble = std::complex<double>;
+    using test_case = std::tuple<double, double, double, double, double, cdouble, cdouble>;
+    auto [x, ai, aip, bi, bip, aie, aipe] = GENERATE(
+        test_case{
+            -1000000.0,
+            -0.0021912611413430574,
+            17.706164485139947,
+            -0.017706164485687764,
+            -2.1912611457695985,
+            {0.0017280287583907239, 0.0013474204984839334},
+            {-13.963083109466858, -10.887633850059089}
+        },
+        test_case{
+            -10000000001.0,
+            -0.00011003654693000948,
+            178.07276098088587,
+            -0.0017807276097198223,
+            -11.003654693551175,
+            {8.245827638708466e-05, 7.286064998029686e-05},
+            {-133.44269110255593, -117.91079846504114}
+        },
+        test_case{
+            -17179869184.0,
+            0.0015516617674681868,
+            -18.929567023163713,
+            0.00014442113512545574,
+            203.3794111855902,
+            {0.0011941504242823262, -0.0009907870633031285},
+            {-14.568091426957928, 12.087151023307438}
+        }
+    );
+    const double im = GENERATE(0.0, -0.0);
+    const cdouble z(x, im);
+
+    // The error is measured relative to the amplitude, as the outputs have zeros.
+    const double amp = std::hypot(ai, bi);
+    const double amp_p = std::hypot(aip, bip);
+    const double rtol = 2e-15;
+
+    cdouble out_ai, out_aip, out_bi, out_bip;
+    xsf::airy(z, out_ai, out_aip, out_bi, out_bip);
+    double error = (std::abs(out_ai - ai) + std::abs(out_bi - bi)) / amp +
+                   (std::abs(out_aip - aip) + std::abs(out_bip - bip)) / amp_p;
+    CAPTURE(z, out_ai, out_aip, out_bi, out_bip, error, rtol);
+    REQUIRE(error <= rtol);
+
+    xsf::airye(z, out_ai, out_aip, out_bi, out_bip);
+    error = (std::abs(out_ai - aie) + std::abs(out_bi - bi)) / amp +
+            (std::abs(out_aip - aipe) + std::abs(out_bip - bip)) / amp_p;
+    CAPTURE(out_ai, out_aip, out_bi, out_bip, error);
+    REQUIRE(error <= rtol);
+
+    double r_ai, r_aip, r_bi, r_bip;
+    xsf::airye(x, r_ai, r_aip, r_bi, r_bip);
+    error = std::abs(r_bi - bi) / amp + std::abs(r_bip - bip) / amp_p;
+    CAPTURE(r_ai, r_aip, r_bi, r_bip, error);
+    REQUIRE(std::isnan(r_ai));
+    REQUIRE(std::isnan(r_aip));
+    REQUIRE(error <= rtol);
+}
