@@ -1076,7 +1076,7 @@ void lqmn(std::complex<T> z, OutputMat1 cqm, OutputMat2 cqd) {
         cqm(0, 0) = cq0;
         cqm(1, 0) = -static_cast<T>(1) / zq;
         cqm(0, 1) = z * cq0 - static_cast<T>(1);
-        cqm(1, 1) = -zq * (cq0 + z / (static_cast<T>(1) - z * z));
+        cqm(1, 1) = -static_cast<T>(ls) * zq * (cq0 + z / (static_cast<T>(1) - z * z));
 
         for (i = 0; i <= 1; i++) {
             for (j = 2; j <= n; j++) {

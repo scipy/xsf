@@ -58,3 +58,41 @@ TEST_CASE("lqmn large |x|", "[lqmn][xsf_tests]") {
         REQUIRE(error <= rtol);
     }
 }
+
+TEST_CASE("lqmn complex 1 < |z| < 1.0001", "[lqmn][xsf_tests]") {
+    // Regression test: the forward recurrence seed Q_1^1 had the wrong sign for 1 < |z| < 1.0001.
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    def q(m, n, z):
+        z = mpmath.mpc(z)
+        return mpmath.sqrt(z * z - 1) ** m * mpmath.diff(lambda t: mpmath.legenq(n, 0, t, type=3), z, m)
+
+    for z, m, n in [(0.6 + 0.800000001j, 1, 3), (1.00005 + 0j, 1, 3), (0.6 + 0.800000001j, 2, 3)]:
+        r = q(m, n, z)
+        print(z, m, n, repr(float(r.real)), repr(float(r.imag)))
+    */
+    SET_FP_FORMAT()
+    // loose, since 1 - z * z loses digits to cancellation near z = 1
+    const double rtol = 1e-11;
+    const int n = 3;
+
+    using test_case = std::tuple<std::complex<double>, int, std::complex<double>>;
+    auto [z, m, desired] = GENERATE(
+        test_case{{0.6, 0.800000001}, 1, {0.025564854500179927, -0.13225248259282288}},
+        test_case{{1.00005, 0.0}, 1, {-99.76081114370326, 0.0}},
+        test_case{{0.6, 0.800000001}, 2, {-0.06293117748039097, 0.6165991562970624}}
+    );
+
+    std::vector<std::complex<double>> q((m + 1) * (n + 1)), d((m + 1) * (n + 1));
+    xsf::lqmn(z, xsf::cxx::mdspan(q.data(), m + 1, n + 1), xsf::cxx::mdspan(d.data(), m + 1, n + 1));
+
+    const double error = xsf::extended_relative_error(q[m * (n + 1) + n], desired);
+    CAPTURE(z, m, q[m * (n + 1) + n], desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
