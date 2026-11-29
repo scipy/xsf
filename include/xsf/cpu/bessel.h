@@ -1324,6 +1324,10 @@ namespace detail {
 } // namespace detail
 
 inline double besselpoly(double a, double lambda, double nu) {
+    if (a < 0 && std::isfinite(nu) && std::floor(nu) == nu) { // J_n(-z) = J_(-n)(z), DLMF 10.11.1, 10.4.1
+        double s = besselpoly(-a, lambda, std::abs(nu));
+        return std::fmod(nu, 2.0) == 1.0 ? -s : s;
+    }
     double n = (nu < 0 && std::floor(nu) == nu) ? -nu : nu; // J_(-n) = (-1)^n J_n
     // Use the Neumann series where the power series cancels badly, and where the Neumann series is accurate:
     // - a >= 1.5 and n < a^2 - 1: otherwise the power series terms grow to at most ~e^3, or decrease from the start.
