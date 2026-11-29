@@ -761,6 +761,13 @@ void lqn(T x, OutputVec1 qn, OutputVec2 qd) {
         return;
     }
 
+    // the code below assumes n >= 1
+    if (n == 0) {
+        qn[0] = lq0(x);
+        qd[0] = 1.0 / (1.0 - x * x);
+        return;
+    }
+
     if (fabs(x) <= 1.021) {
         q0 = lq0(x);
         q1 = x * q0 - 1.0;
@@ -852,6 +859,14 @@ void lqn(std::complex<T> z, OutputVec1 cqn, OutputVec2 cqd) {
     }
 
     cq0 = lq0(z);
+
+    // the code below assumes n >= 1
+    if (n == 0) {
+        cqn(0) = cq0;
+        cqd(0) = static_cast<T>(1) / (static_cast<T>(1) - z * z);
+        return;
+    }
+
     cq1 = z * cq0 - static_cast<T>(1);
 
     cqn(0) = cq0;
