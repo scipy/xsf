@@ -2,15 +2,17 @@
 
 #include <xsf/log_exp.h>
 
+#include <cfenv>
 #include <cmath>
 #include <limits>
 #include <tuple>
+#include <utility>
 
 TEST_CASE("logdiffexp accuracy", "[logdiffexp][xsf_tests]") {
     SET_FP_FORMAT()
 
-    // References rounded to double from 80-digit mpmath evaluations
-    // using the exact binary floating-point inputs.
+    // references rounded to double from 80-digit mpmath evaluations
+    // using the exact binary floating-point inputs
     using test_case = std::tuple<double, double, double>;
     auto [a, b, desired] = GENERATE(
         test_case{1000.0, 999.0, 999.5413248546129}, test_case{1000.0, 999.999999999, 979.276723587097},
@@ -72,7 +74,7 @@ TEST_CASE("logdiffexp subnormal results", "[logdiffexp][xsf_tests]") {
     const double result = xsf::logdiffexp(a, b);
     CAPTURE(a, b, result, desired);
 
-    // Allow one subnormal spacing instead of a relative tolerance.
+    // allow one subnormal spacing instead of a relative tolerance
     REQUIRE(std::abs(result - desired) <= std::numeric_limits<double>::denorm_min());
 }
 
@@ -143,4 +145,47 @@ TEST_CASE("logdiffexp scaled-tail boundary", "[logdiffexp][xsf_tests]") {
     const double result = xsf::logdiffexp(a, b);
     CAPTURE(a, b, result, desired);
     REQUIRE(std::abs(result - desired) <= std::numeric_limits<double>::denorm_min());
+}
+
+TEST_CASE("logdiffexp extreme finite inputs avoid overflow", "[logdiffexp][xsf_tests]") {
+    const auto check = [](auto a, auto b) {
+        std::feclearexcept(FE_ALL_EXCEPT);
+        const auto result = xsf::logdiffexp(a, b);
+        const int flags = std::fetestexcept(FE_OVERFLOW | FE_INVALID);
+        std::feclearexcept(FE_ALL_EXCEPT);
+
+        CAPTURE(a, b, result, flags);
+        REQUIRE(result == a);
+        REQUIRE(flags == 0);
+    };
+
+    const double max_double = std::numeric_limits<double>::max();
+    const std::pair<double, double> doubles[] = {
+        {1e308, -1e308},
+        {max_double, -max_double},
+        {max_double / 2, -max_double},
+        {std::numeric_limits<double>::denorm_min(), -max_double},
+        {max_double / 2, -max_double / 2},
+        {max_double, -1.0},
+        {0.0, -max_double},
+        {-max_double / 2, -max_double},
+    };
+    for (const auto &[a, b] : doubles) {
+        check(a, b);
+    }
+
+    const float max_float = std::numeric_limits<float>::max();
+    const std::pair<float, float> floats[] = {
+        {1e38f, -3e38f},
+        {max_float, -max_float},
+        {max_float / 2, -max_float},
+        {std::numeric_limits<float>::denorm_min(), -max_float},
+        {max_float / 2, -max_float / 2},
+        {max_float, -1.0f},
+        {0.0f, -max_float},
+        {-max_float / 2, -max_float},
+    };
+    for (const auto &[a, b] : floats) {
+        check(a, b);
+    }
 }

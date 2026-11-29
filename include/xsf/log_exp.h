@@ -97,6 +97,11 @@ T logdiffexp(T a, T b) {
         return -inf;
     }
 
+    // avoid overflow in b - a when the exponential correction is negligible
+    if (a > 0 && b < 0 && a > std::numeric_limits<T>::max() + b) {
+        return a;
+    }
+
     const T x = b - a;
     const T result = a + log1mexp(x);
 
