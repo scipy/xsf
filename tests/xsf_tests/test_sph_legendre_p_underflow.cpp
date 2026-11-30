@@ -14,6 +14,8 @@ print(float(mpmath.spherharm(645, 400, 0.1, 0).real))
 theta, phi = float(np.float32(0.4)), float(np.float32(0.5))
 print(float(mpmath.spherharm(645, 250, theta, 0).real))
 print(complex(mpmath.spherharm(645, 250, theta, phi)))
+theta, phi = float(np.float32(0.3539)), float(np.float32(0.008))
+print(np.complex64(mpmath.spherharm(98, 98, theta, phi)))
 */
 
 TEST_CASE("sph_legendre_p seed underflow", "[sph_legendre_p][xsf_tests]") {
@@ -41,4 +43,8 @@ TEST_CASE("sph_legendre_p, sph_harm_y float seed underflow", "[sph_legendre_p][s
     const double error_y = xsf::extended_relative_error(out_y, desired_y);
     CAPTURE(out_y, desired_y, error_y, rtol);
     REQUIRE(error_y <= rtol);
+
+    const std::complex<float> out_0 = xsf::sph_harm_y(98, 98, 0.3539f, 0.008f);
+    CAPTURE(out_0);
+    REQUIRE(out_0 == std::complex<float>(0, 0));
 }
