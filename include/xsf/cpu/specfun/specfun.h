@@ -5135,7 +5135,8 @@ namespace specfun {
             sw = suc;
         }
 
-        if (x == 0.0) {
+        // Oblate only: the prolate (m = 0) series below is more accurate at x = 0 for large n
+        if ((x == 0.0) && (kd == -1)) {
             sckb(m, n, c, df, ck.get());
 
             sum = 0.0;
@@ -5178,7 +5179,7 @@ namespace specfun {
         nm2 = 2 * nm + m;
         sphj(cx, nm2, &nm2, sj.get(), dj.get());
 
-        a0 = pow(1.0 - kd / (x * x), 0.5 * m) / suc;
+        a0 = ((m == 0) ? 1.0 : pow(1.0 - kd / (x * x), 0.5 * m)) / suc;
         *r1f = 0.0;
         sw = 0.0;
         lg = 0;
@@ -5203,7 +5204,7 @@ namespace specfun {
         }
 
         *r1f *= a0;
-        b0 = kd * m / pow(x, 3.0) / (1.0 - kd / (x * x)) * (*r1f);
+        b0 = (m == 0) ? 0.0 : kd * m / pow(x, 3.0) / (1.0 - kd / (x * x)) * (*r1f);
 
         sud = 0.0;
         sw = 0.0;
@@ -5614,7 +5615,8 @@ namespace specfun {
         // Input :  m  --- Mode parameter, m = 0,1,2,...
         //          n  --- Mode parameter, n = m,m+1,m+2,...
         //          c  --- Spheroidal parameter
-        //          x  --- Argument of radial function ( x > 1.0 )
+        //          x  --- Argument of radial function ( x > 1.0,
+        //                 or any x if m = 0 and KF = 1 )
         //          cv --- Characteristic value
         //          KF --- Function code
         //                 KF=1 for the first kind
