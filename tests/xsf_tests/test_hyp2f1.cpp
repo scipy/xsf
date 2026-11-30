@@ -29,3 +29,11 @@ TEST_CASE("cephes::hyp2f1 with b == -a", "[cephes::hyp2f1][xsf_tests]") {
     CAPTURE(a, b, c, x, out, desired, error, rtol);
     REQUIRE(error <= rtol);
 }
+
+TEST_CASE("cephes::hyp2f1 with large c", "[cephes::hyp2f1][xsf_tests]") {
+    // Regression test: the recurrence on c recursed forever when c + (2 - round(c - a - b)) rounded to c.
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    const double inf = std::numeric_limits<double>::infinity();
+    REQUIRE(std::isnan(xsf::cephes::hyp2f1(1e17, 0.5, 1e17, nan)));
+    REQUIRE(xsf::cephes::hyp2f1(1e17 - 1e7, 1e7 + 0.5, 1e17, 0.5) == inf);
+}
