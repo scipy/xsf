@@ -690,8 +690,8 @@ struct legendre_p_scale {
     int exp = 0;
 
     // Fast path: for |m| <= m_fast (64 for double, 8 for float) and |sin(theta)| >= 1/4, every diagonal value
-    // has a component of at least 4^-|m| / 6 (2^-131 for double, 2^-19 for float), so mag() never drops below
-    // small, the scaler never fires, and the plain recurrences give the same result.
+    // has a component of at least 4^-|m| / 6 (2^-131 for double, 2^-19 for float), so the seed cannot underflow
+    // and the plain recurrences suffice. NaN also takes the plain path, so the scaler never sees it.
     static constexpr int m_fast = std::min(std::numeric_limits<real_type>::max_exponent / 16, 64);
 
     template <typename U>
@@ -766,8 +766,10 @@ namespace detail {
 template <typename T>
 T sph_legendre_p(int n, int m, T theta) {
     using scale = legendre_p_scale<T>;
-    auto theta_re = std::real(scale::primal(theta));
-    if (abs(m) <= scale::m_fast && std::islessequal(0.26, theta_re) && std::islessequal(theta_re, M_PI - 0.26)) {
+    auto theta_p = scale::primal(theta);
+    auto theta_re = std::real(theta_p);
+    if (theta_p != theta_p ||
+        (abs(m) <= scale::m_fast && std::islessequal(0.26, theta_re) && std::islessequal(theta_re, M_PI - 0.26))) {
         T res_n[2];
         sph_legendre_p_for_each_n(n, m, theta, res_n, [](int n, const T(&res_n)[2]) {});
         return res_n[1];
