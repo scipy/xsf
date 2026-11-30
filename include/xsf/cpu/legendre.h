@@ -695,6 +695,13 @@ struct legendre_p_scale {
     // and the plain recurrences suffice. NaN also takes the plain path, so the scaler never sees it.
     static constexpr int m_fast = std::min(std::numeric_limits<real_type>::max_exponent / 16, 64);
 
+    static bool fast(int m, T theta) {
+        auto theta_p = primal(theta);
+        auto theta_re = std::real(theta_p);
+        return theta_p != theta_p ||
+               (abs(m) <= m_fast && std::islessequal(0.26, theta_re) && std::islessequal(theta_re, M_PI - 0.26));
+    }
+
     template <typename U>
     static U primal(const U &x) {
         return x;
@@ -753,11 +760,8 @@ namespace detail {
     // the result times small^-scale.exp
     template <typename T>
     T sph_legendre_p_scaled(int n, int m, T theta, legendre_p_scale<T> &scale) {
-        auto theta_p = legendre_p_scale<T>::primal(theta);
-        auto theta_re = std::real(theta_p);
         T res_n[2];
-        if (theta_p != theta_p ||
-            (abs(m) <= scale.m_fast && std::islessequal(0.26, theta_re) && std::islessequal(theta_re, M_PI - 0.26))) {
+        if (scale.fast(m, theta)) {
             sph_legendre_p_for_each_n(n, m, theta, res_n, [](int n, const T(&res_n)[2]) {});
             return res_n[1];
         }
@@ -775,6 +779,12 @@ namespace detail {
 
 template <typename T>
 T sph_legendre_p(int n, int m, T theta) {
+    if (legendre_p_scale<T>::fast(m, theta)) {
+        T res_n[2];
+        sph_legendre_p_for_each_n(n, m, theta, res_n, [](int n, const T(&res_n)[2]) {});
+        return res_n[1];
+    }
+
     legendre_p_scale<T> scale;
     T res = detail::sph_legendre_p_scaled(n, m, theta, scale);
 
