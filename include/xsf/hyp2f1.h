@@ -687,6 +687,10 @@ XSF_HOST_DEVICE inline cxx::complex<double> hyp2f1(double a, double b, double c,
             cxx::swap(a, b);
         }
         double m = cxx::round(a - b);
+        if (m == 0 && (c == a || c == b)) {
+            // DLMF 15.4.6 (the limiting case gives 0 * inf). Not 1.0 - z: MSVC drops the sign of a zero Im(z).
+            return cxx::pow(cxx::complex<double>{1.0 - z.real(), -z.imag()}, c == a ? -b : -a);
+        }
         return detail::hyp2f1_transform2_limiting_case(a, b, c, m, z);
     }
     auto series_generator = detail::Hyp2f1Transform2Generator(a, b, c, z);
