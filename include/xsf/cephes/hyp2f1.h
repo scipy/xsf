@@ -557,9 +557,11 @@ namespace cephes {
             if (err < detail::hyp2f1_ETHRESH)
                 goto hypdon;
             /* Apply the recurrence if power series fails */
-            err = 0.0;
             aid = 2 - id;
             e = c + aid;
+            if (e == c) /* the recurrence would not change c */
+                goto hypdon;
+            err = 0.0;
             d2 = hyp2f1(a, b, e, x);
             d1 = hyp2f1(a, b, e + 1.0, x);
             q = a + b + 1.0;
