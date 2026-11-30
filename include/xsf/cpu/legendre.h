@@ -383,72 +383,6 @@ void assoc_legendre_p_pm1(NormPolicy norm, int n, int m, dual<T, Order> z, int b
     }
 }
 
-// The diagonal seed ~ sin(theta)^|m| can underflow although the result does not, so the scalar
-// functions carry a power-of-two scale: the true values are the scaled ones times small^exp.
-template <typename T>
-struct legendre_p_scale {
-    using real_type = remove_complex_t<remove_dual_t<T>>;
-
-    const real_type small = sqrt(std::numeric_limits<real_type>::min());
-    int exp = 0;
-
-    // Fast path: for |m| <= m_fast (64 for double, 8 for float) and |sin(theta)| = |1 - z^2|^(1/2) >= 1/4, every
-    // diagonal value has a component of at least 8^-|m| / (6 |m|!) (2^-491 for double, 2^-42 for float), so mag()
-    // never drops below small, the scaler never fires, and the plain recurrences give the same result.
-    static constexpr int m_fast = std::min(std::numeric_limits<real_type>::max_exponent / 16, 64);
-
-    template <typename U>
-    static U primal(const U &x) {
-        return x;
-    }
-
-    template <typename U, size_t... Orders>
-    static U primal(const dual<U, Orders...> &x) {
-        return x.value();
-    }
-
-    template <typename U>
-    static real_type mag(const U &x) {
-        real_type a = std::abs(std::real(x)), b = std::abs(std::imag(x));
-        return std::isgreater(b, a) ? b : a;
-    }
-
-    // the largest magnitude of the value and the derivatives
-    template <typename U, size_t Order, size_t... Orders>
-    static real_type mag(const dual<U, Order, Orders...> &x) {
-        real_type res = 0;
-        for (size_t i = 0; i <= Order; ++i) {
-            real_type a = mag(x[i]);
-            res = std::isgreater(a, res) ? a : res;
-        }
-        return res;
-    }
-
-    // scale up when the current value gets tiny, and back down when it grows
-    void operator()(T (&res)[2]) {
-        real_type r = mag(res[1]);
-        if (exp == 0 && !std::isless(r, small)) {
-            return;
-        }
-        if (std::isless(r, small) && std::isgreater(r, 0) && std::isless(mag(res[0]), 1)) {
-            res[0] /= small;
-            res[1] /= small;
-            ++exp;
-        } else if (exp > 0 && std::isgreater(r, 1)) {
-            res[0] *= small;
-            res[1] *= small;
-            --exp;
-        }
-    }
-
-    T unscale(T res) const {
-        for (int k = 0; k < exp; ++k) {
-            res *= small;
-        }
-        return res;
-    }
-};
-
 /**
  * Compute the associated Legendre polynomial of degree n and order m.
  *
@@ -538,27 +472,6 @@ void assoc_legendre_p_for_each_n_m(NormPolicy norm, int n, int m, T z, int branc
     );
 }
 
-namespace detail {
-
-    template <typename NormPolicy, typename T>
-    T assoc_legendre_p_scaled(NormPolicy norm, int n, int m, T z, int branch_cut) {
-        T res_n[2];
-        legendre_p_scale<T> scale;
-        auto rescale = [&scale](int, T(&res)[2]) { scale(res); };
-        assoc_legendre_p_for_each_m_abs_m(norm, m, z, branch_cut, res_n, rescale);
-
-        T res_m_abs_m = res_n[1];
-        if (scale.exp == 0) {
-            assoc_legendre_p_for_each_n(norm, n, m, z, branch_cut, res_m_abs_m, res_n, [](int, const T(&)[2]) {});
-        } else {
-            assoc_legendre_p_for_each_n(norm, n, m, z, branch_cut, res_m_abs_m, res_n, rescale);
-        }
-
-        return scale.unscale(res_n[1]);
-    }
-
-} // namespace detail
-
 /**
  * Compute the associated Legendre polynomial of degree n and order m.
  *
@@ -572,14 +485,10 @@ namespace detail {
  */
 template <typename NormPolicy, typename T>
 T assoc_legendre_p(NormPolicy norm, int n, int m, T z, int branch_cut) {
-    using scale = legendre_p_scale<T>;
-    if (abs(m) <= scale::m_fast && std::islessequal(std::abs(std::real(scale::primal(z))), 0.96)) {
-        T res_n[2];
-        assoc_legendre_p_for_each_n(norm, n, m, z, branch_cut, res_n, [](int n, const T(&res_n)[2]) {});
-        return res_n[1];
-    }
+    T res_n[2];
+    assoc_legendre_p_for_each_n(norm, n, m, z, branch_cut, res_n, [](int n, const T(&res_n)[2]) {});
 
-    return detail::assoc_legendre_p_scaled(norm, n, m, z, branch_cut);
+    return res_n[1];
 }
 
 /**
@@ -771,6 +680,72 @@ void sph_legendre_p_for_each_n_m(int n, int m, T theta, T (&res)[2], Func f) {
     });
 }
 
+// The diagonal seed ~ sin(theta)^|m| can underflow although the result does not, so sph_legendre_p
+// carries a power-of-two scale: the true values are the scaled ones times small^exp.
+template <typename T>
+struct legendre_p_scale {
+    using real_type = remove_complex_t<remove_dual_t<T>>;
+
+    const real_type small = sqrt(std::numeric_limits<real_type>::min());
+    int exp = 0;
+
+    // Fast path: for |m| <= m_fast (64 for double, 8 for float) and |sin(theta)| >= 1/4, every diagonal value
+    // has a component of at least 4^-|m| / 6 (2^-131 for double, 2^-19 for float), so mag() never drops below
+    // small, the scaler never fires, and the plain recurrences give the same result.
+    static constexpr int m_fast = std::min(std::numeric_limits<real_type>::max_exponent / 16, 64);
+
+    template <typename U>
+    static U primal(const U &x) {
+        return x;
+    }
+
+    template <typename U, size_t... Orders>
+    static U primal(const dual<U, Orders...> &x) {
+        return x.value();
+    }
+
+    template <typename U>
+    static real_type mag(const U &x) {
+        real_type a = std::abs(std::real(x)), b = std::abs(std::imag(x));
+        return std::isgreater(b, a) ? b : a;
+    }
+
+    // the largest magnitude of the value and the derivatives
+    template <typename U, size_t Order, size_t... Orders>
+    static real_type mag(const dual<U, Order, Orders...> &x) {
+        real_type res = 0;
+        for (size_t i = 0; i <= Order; ++i) {
+            real_type a = mag(x[i]);
+            res = std::isgreater(a, res) ? a : res;
+        }
+        return res;
+    }
+
+    // scale up when the current value gets tiny, and back down when it grows
+    void operator()(T (&res)[2]) {
+        real_type r = mag(res[1]);
+        if (exp == 0 && !std::isless(r, small)) {
+            return;
+        }
+        if (std::isless(r, small) && std::isgreater(r, 0) && std::isless(mag(res[0]), 1)) {
+            res[0] /= small;
+            res[1] /= small;
+            ++exp;
+        } else if (exp > 0 && std::isgreater(r, 1)) {
+            res[0] *= small;
+            res[1] *= small;
+            --exp;
+        }
+    }
+
+    T unscale(T res) const {
+        for (int k = 0; k < exp; ++k) {
+            res *= small;
+        }
+        return res;
+    }
+};
+
 namespace detail {
 
     template <typename T>
@@ -781,11 +756,7 @@ namespace detail {
         sph_legendre_p_for_each_m_abs_m(m, theta, res_n, rescale);
 
         T res_m_abs_m = res_n[1];
-        if (scale.exp == 0) {
-            sph_legendre_p_for_each_n(n, m, theta, res_m_abs_m, res_n, [](int, const T(&)[2]) {});
-        } else {
-            sph_legendre_p_for_each_n(n, m, theta, res_m_abs_m, res_n, rescale);
-        }
+        sph_legendre_p_for_each_n(n, m, theta, res_m_abs_m, res_n, rescale);
 
         return scale.unscale(res_n[1]);
     }
