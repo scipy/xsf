@@ -27,3 +27,21 @@ TEST_CASE("ellipkinc and ellipeinc huge phi", "[ellipkinc][ellipeinc][xsf_tests]
     // n * E(m) overflows here, so this must stay -inf, not NaN
     REQUIRE(xsf::ellipeinc(-7.49757919668992e261, -2.6578197111983853e169) == -std::numeric_limits<double>::infinity());
 }
+
+TEST_CASE("ellipkinc and ellipeinc AGM phase near odd multiple of pi/2", "[ellipkinc][ellipeinc][xsf_tests]") {
+    // Regression test for scipy/scipy#19498: the AGM loop chose the wrong multiple of pi.
+    // Reference values: float(mpmath.ellipf(phi, m)), float(mpmath.ellipe(phi, m)) with mpmath.mp.dps = 50.
+    SET_FP_FORMAT()
+    const double phi = 0.5549990348297819, m = 0.12706025328636256;
+    const double rtol = 1e-15;
+
+    const double outk = xsf::ellipkinc(phi, m);
+    const double errk = xsf::extended_relative_error(outk, 0.5584589121791251);
+    CAPTURE(outk, errk, rtol);
+    REQUIRE(errk <= rtol);
+
+    const double oute = xsf::ellipeinc(phi, m);
+    const double erre = xsf::extended_relative_error(oute, 0.551576816785566);
+    CAPTURE(oute, erre, rtol);
+    REQUIRE(erre <= rtol);
+}
