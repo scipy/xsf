@@ -13,8 +13,10 @@ T expit(T x) {
 };
 
 inline double exprel(double x) {
-    if (std::abs(x) < std::numeric_limits<double>::epsilon()) {
-        return 1;
+    const double eps = std::numeric_limits<double>::epsilon();
+    if (std::abs(x) < eps) {
+        // exprel(x) = 1 + x/2 + O(x^2) rounds to 1 - eps/2 for x < -eps/2
+        return x < -eps / 2 ? 1 - eps / 2 : 1;
     }
 
     if (x > 717) { // near log(DBL_MAX)
