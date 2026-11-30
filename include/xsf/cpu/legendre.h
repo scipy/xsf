@@ -687,6 +687,7 @@ struct legendre_p_scale {
     using real_type = remove_complex_t<remove_dual_t<T>>;
 
     const real_type small = sqrt(std::numeric_limits<real_type>::min());
+    const real_type inv_small = 1 / small; // exact, small is a power of two
     int exp = 0;
 
     // Fast path: for |m| <= m_fast (64 for double, 8 for float) and |sin(theta)| >= 1/4, every diagonal value
@@ -728,8 +729,8 @@ struct legendre_p_scale {
             return;
         }
         if (std::isless(r, small) && std::isgreater(r, 0) && std::isless(mag(res[0]), 1)) {
-            res[0] /= small;
-            res[1] /= small;
+            res[0] *= inv_small;
+            res[1] *= inv_small;
             ++exp;
         } else if (exp > 0 && std::isgreater(r, 1)) {
             res[0] *= small;
