@@ -4330,16 +4330,33 @@ namespace specfun {
 
         c0 = 1.0;
         if (m != 0) {
+            // c0 = r0 * rg * big^n, since rg ~ (2m)! can overflow and r0 ~ 1/m! underflow for large m
+            const double big = 0x1p512, small = 0x1p-512;
+            int n = 0;
             rg = v * (v + m);
             for (j = 1; j <= m - 1; j++) {
                 rg *= (v * v - j * j);
+                if (fabs(rg) > big) {
+                    rg *= small;
+                    n++;
+                }
             }
             xq = sqrt(1.0 - x * x);
             r0 = 1.0;
             for (j = 1; j <= m; j++) {
                 r0 = 0.5 * r0 * xq / j;
+                if (r0 < small) {
+                    r0 *= big;
+                    n--;
+                }
             }
             c0 = r0 * rg;
+            for (; n > 0; n--) {
+                c0 *= big;
+            }
+            for (; n < 0; n++) {
+                c0 *= small;
+            }
         }
 
         if (v0 == 0.0) {
