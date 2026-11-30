@@ -739,7 +739,8 @@ struct legendre_p_scale {
         }
     }
 
-    T unscale(T res) const {
+    template <typename U>
+    U unscale(U res) const {
         for (int k = 0; k < exp; ++k) {
             res *= small;
         }
@@ -749,34 +750,35 @@ struct legendre_p_scale {
 
 namespace detail {
 
+    // the result times small^-scale.exp
     template <typename T>
-    T sph_legendre_p_scaled(int n, int m, T theta) {
+    T sph_legendre_p_scaled(int n, int m, T theta, legendre_p_scale<T> &scale) {
+        auto theta_p = legendre_p_scale<T>::primal(theta);
+        auto theta_re = std::real(theta_p);
         T res_n[2];
-        legendre_p_scale<T> scale;
+        if (theta_p != theta_p ||
+            (abs(m) <= scale.m_fast && std::islessequal(0.26, theta_re) && std::islessequal(theta_re, M_PI - 0.26))) {
+            sph_legendre_p_for_each_n(n, m, theta, res_n, [](int n, const T(&res_n)[2]) {});
+            return res_n[1];
+        }
+
         auto rescale = [&scale](int, T(&res)[2]) { scale(res); };
         sph_legendre_p_for_each_m_abs_m(m, theta, res_n, rescale);
 
         T res_m_abs_m = res_n[1];
         sph_legendre_p_for_each_n(n, m, theta, res_m_abs_m, res_n, rescale);
 
-        return scale.unscale(res_n[1]);
+        return res_n[1];
     }
 
 } // namespace detail
 
 template <typename T>
 T sph_legendre_p(int n, int m, T theta) {
-    using scale = legendre_p_scale<T>;
-    auto theta_p = scale::primal(theta);
-    auto theta_re = std::real(theta_p);
-    if (theta_p != theta_p ||
-        (abs(m) <= scale::m_fast && std::islessequal(0.26, theta_re) && std::islessequal(theta_re, M_PI - 0.26))) {
-        T res_n[2];
-        sph_legendre_p_for_each_n(n, m, theta, res_n, [](int n, const T(&res_n)[2]) {});
-        return res_n[1];
-    }
+    legendre_p_scale<T> scale;
+    T res = detail::sph_legendre_p_scaled(n, m, theta, scale);
 
-    return detail::sph_legendre_p_scaled(n, m, theta);
+    return scale.unscale(res);
 }
 
 template <typename T, typename OutputMat>

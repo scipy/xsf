@@ -37,7 +37,10 @@ template <typename T>
 complex<T> sph_harm_y(int n, int m, T theta, T phi) {
     complex<T> res_n;
     if (n >= 0) {
-        detail::sph_harm_y_next(m, phi, sph_legendre_p(n, m, theta), res_n);
+        // apply the phase before unscaling, so that tiny results are rounded only once
+        legendre_p_scale<T> scale;
+        detail::sph_harm_y_next(m, phi, detail::sph_legendre_p_scaled(n, m, theta, scale), res_n);
+        res_n = scale.unscale(res_n);
     }
 
     return res_n;
