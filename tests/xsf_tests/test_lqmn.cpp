@@ -97,6 +97,42 @@ TEST_CASE("lqmn complex 1 < |z| < 1.0001", "[lqmn][xsf_tests]") {
     REQUIRE(error <= rtol);
 }
 
+TEST_CASE("lqmn complex abs(z) < 1 near the diagonal", "[lqmn][xsf_tests]") {
+    // Regression test: the recurrence in m lost all digits of Q_n^m and its derivative for m close to n.
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    for z, m, n in [(0.95j, 40, 40), (0.7922690862724882 + 0.5068091975794045j, 44, 48)]:
+        z = mpmath.mpc(z)
+        q = mpmath.legenq(n, m, z, type=2)
+        d = mpmath.diff(lambda t: mpmath.legenq(n, m, t, type=2), z)
+        print(repr(complex(q)), repr(complex(d)))
+    */
+    SET_FP_FORMAT()
+    const double rtol = 1e-13;
+
+    using test_case = std::tuple<std::complex<double>, int, int, bool, std::complex<double>>;
+    auto [z, m, n, derivative, desired] = GENERATE(
+        test_case{{0.0, 0.95}, 40, 40, true, {9.65950662846628e+65, 0.0}},
+        test_case{
+            {0.7922690862724882, 0.5068091975794045}, 44, 48, false, {-2.0838436615472368e+73, 6.797782098725933e+72}
+        }
+    );
+
+    std::vector<std::complex<double>> q((m + 1) * (n + 1)), d((m + 1) * (n + 1));
+    xsf::lqmn(z, xsf::cxx::mdspan(q.data(), m + 1, n + 1), xsf::cxx::mdspan(d.data(), m + 1, n + 1));
+
+    const std::complex<double> actual = derivative ? d[m * (n + 1) + n] : q[m * (n + 1) + n];
+    const double error = xsf::extended_relative_error(actual, desired);
+    CAPTURE(z, m, n, derivative, actual, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
+
 TEST_CASE("lqmn complex abs(z) == 1", "[lqmn][xsf_tests]") {
     // Regression test: lqmn returned NaN or inf for complex z with abs(z) == 1.
 
