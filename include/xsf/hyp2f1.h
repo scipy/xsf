@@ -436,13 +436,25 @@ namespace detail {
          */
       public:
         XSF_HOST_DEVICE LopezTemmeSeriesGenerator(double a, double b, double c, cxx::complex<double> z)
-            : n_(0), a_(a), b_(b), c_(c), phi_previous_(1.0), phi_(1 - 2 * b / c), z_(z), Z_(a * z / (z - 2.0)) {}
+            : n_(0), a_(a), b_(b), c_(c), phi_previous_(1.0), phi_(1 - 2 * b / c), z_(z), Z_(a * z / (z - 2.0)),
+              pair_(c > 0 && cxx::abs(phi_) < 0.01) {}
 
         XSF_HOST_DEVICE cxx::complex<double> operator()() {
             if (n_ == 0) {
                 ++n_;
                 return 1.0;
             }
+            cxx::complex<double> term = next_term();
+            if (pair_) {
+                // phi is (nearly) zero for odd n if c is (nearly) 2b, so add the
+                // next term, or series_eval would stop early.
+                term += next_term();
+            }
+            return term;
+        }
+
+      private:
+        XSF_HOST_DEVICE cxx::complex<double> next_term() {
             if (n_ > 1) { // Update phi and Z for n>=2
                 double new_phi = ((n_ - 1) * phi_previous_ - (2.0 * b_ - c_) * phi_) / (c_ + (n_ - 1));
                 phi_previous_ = phi_;
@@ -453,10 +465,10 @@ namespace detail {
             return Z_ * phi_;
         }
 
-      private:
         cxx::uint64_t n_;
         double a_, b_, c_, phi_previous_, phi_;
         cxx::complex<double> z_, Z_;
+        bool pair_;
     };
 
     XSF_HOST_DEVICE inline cxx::complex<double>
