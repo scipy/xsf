@@ -86,13 +86,14 @@ namespace cephes {
 
         constexpr double hyp2f1_ETHRESH = 1.0e-12;
         constexpr cxx::uint64_t hyp2f1_MAXITER = 10000;
+        constexpr double hyp2f1_MAXGROW = 1000; /* terms that may grow after a tiny first term */
 
         /* hys2f1 and hyp2f1ra depend on each other, so we need this prototype */
         XSF_HOST_DEVICE double hyp2f1ra(double a, double b, double c, double x, double *loss);
 
         /* Defining power series expansion of Gauss hypergeometric function */
         /* The `loss` parameter estimates loss of significance */
-        XSF_HOST_DEVICE inline double hys2f1(double a, double b, double c, double x, double *loss) {
+        XSF_HOST_DEVICE inline double hys2f1(double a, double b, double c, double x, double *loss, bool grow = false) {
             double f, g, h, k, m, s, u, umax;
             cxx::uint64_t i;
             int ib, intflag = 0;
@@ -147,7 +148,8 @@ namespace cephes {
                     *loss = 1.0;
                     return (s);
                 }
-            } while (s == 0 || cxx::abs(u / s) > MACHEP);
+                /* with grow, keep summing while the terms can still grow */
+            } while (s == 0 || cxx::abs(u / s) > MACHEP || (grow && u != 0 && (g + k) * x > h + k && cxx::isfinite(s)));
 
             /* return estimated relative error */
             *loss = (MACHEP * umax) / fabs(s) + (MACHEP * i);
@@ -455,6 +457,19 @@ namespace cephes {
             neg_int_b = 1;
         }
 
+        /* for tiny a, the series stops after the first term although the terms can grow, and Euler's transformation
+         * would take c - a as c */
+        if (c > 0 && x > 0 && x <= 0.9 &&
+            ((cxx::abs(a) < detail::hyp2f1_EPS && cxx::abs(c - a - c) < detail::hyp2f1_EPS) ||
+             (cxx::abs(b) < detail::hyp2f1_EPS && cxx::abs(c - b - c) < detail::hyp2f1_EPS)) &&
+            cxx::abs(a * b * x / c) <= detail::MACHEP && (a + b + 1) * x > c + 1 &&
+            (a + b + detail::hyp2f1_MAXGROW) * x <= c + detail::hyp2f1_MAXGROW) {
+            y = detail::hys2f1(a, b, c, x, &err, true);
+            if (err < detail::hyp2f1_ETHRESH && cxx::abs(y - 1.0) > err) {
+                return y;
+            }
+            err = 0.0;
+        }
         if (d <= -1 && !(cxx::abs(d - id) > detail::hyp2f1_EPS && s < 0) && !(neg_int_a || neg_int_b)) {
             return cxx::pow(s, d) * hyp2f1(c - a, c - b, c, x);
         }
