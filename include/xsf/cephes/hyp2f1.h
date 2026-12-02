@@ -88,6 +88,11 @@ namespace cephes {
         constexpr cxx::uint64_t hyp2f1_MAXITER = 10000;
         constexpr double hyp2f1_MAXGROW = 1000; /* terms that may grow after a tiny first term */
 
+        /* p is tiny: the series' first term is negligible and c - p rounds to about c */
+        XSF_HOST_DEVICE inline bool hyp2f1_tiny(double p, double c) {
+            return cxx::abs(p) < hyp2f1_EPS && cxx::abs(c - p - c) < hyp2f1_EPS;
+        }
+
         /* hys2f1 and hyp2f1ra depend on each other, so we need this prototype */
         XSF_HOST_DEVICE double hyp2f1ra(double a, double b, double c, double x, double *loss);
 
@@ -97,6 +102,7 @@ namespace cephes {
             double f, g, h, k, m, s, u, umax;
             cxx::uint64_t i;
             int ib, intflag = 0;
+            bool growing;
 
             if (cxx::abs(b) > cxx::abs(a)) {
                 /* Ensure that |a| > |b| ... */
@@ -149,7 +155,8 @@ namespace cephes {
                     return (s);
                 }
                 /* with grow, keep summing while the terms can still grow */
-            } while (s == 0 || cxx::abs(u / s) > MACHEP || (grow && u != 0 && (g + k) * x > h + k && cxx::isfinite(s)));
+                growing = grow && u != 0 && (g + k) * x > h + k && cxx::isfinite(s);
+            } while (s == 0 || cxx::abs(u / s) > MACHEP || growing);
 
             /* return estimated relative error */
             *loss = (MACHEP * umax) / fabs(s) + (MACHEP * i);
@@ -459,16 +466,19 @@ namespace cephes {
 
         /* for tiny a, the series stops after the first term although the terms can grow, and Euler's transformation
          * would take c - a as c */
-        if (c > 0 && x > 0 && x <= 0.9 &&
-            ((cxx::abs(a) < detail::hyp2f1_EPS && cxx::abs(c - a - c) < detail::hyp2f1_EPS) ||
-             (cxx::abs(b) < detail::hyp2f1_EPS && cxx::abs(c - b - c) < detail::hyp2f1_EPS)) &&
-            cxx::abs(a * b * x / c) <= detail::MACHEP && (a + b + 1) * x > c + 1 &&
-            (a + b + detail::hyp2f1_MAXGROW) * x <= c + detail::hyp2f1_MAXGROW) {
-            y = detail::hys2f1(a, b, c, x, &err, true);
-            if (err < detail::hyp2f1_ETHRESH && cxx::abs(y - 1.0) > err) {
-                return y;
+        if (c > 0 && x > 0 && x <= 0.9 && (detail::hyp2f1_tiny(a, c) || detail::hyp2f1_tiny(b, c))) {
+            /* term k + 1 is about (a + b + k) x / (c + k) times term k */
+            double n = detail::hyp2f1_MAXGROW;
+            bool negligible = cxx::abs(a * b * x / c) <= detail::MACHEP;
+            bool grows = (a + b + 1) * x > c + 1;
+            bool stops_growing = (a + b + n) * x <= c + n;
+            if (negligible && grows && stops_growing) {
+                y = detail::hys2f1(a, b, c, x, &err, true);
+                if (err < detail::hyp2f1_ETHRESH && cxx::abs(y - 1.0) > err) {
+                    return y;
+                }
+                err = 0.0;
             }
-            err = 0.0;
         }
         if (d <= -1 && !(cxx::abs(d - id) > detail::hyp2f1_EPS && s < 0) && !(neg_int_a || neg_int_b)) {
             return cxx::pow(s, d) * hyp2f1(c - a, c - b, c, x);
