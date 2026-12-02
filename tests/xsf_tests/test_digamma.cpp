@@ -121,3 +121,25 @@ TEST_CASE("digamma Re(z) < 0 and abs(z) == 16", "[digamma][xsf_tests]") {
     CAPTURE(z, out, desired, error, rtol);
     REQUIRE(error <= rtol);
 }
+
+TEST_CASE("digamma just above negative integers", "[digamma][xsf_tests]") {
+    // Regression test for gh-311: tan(pi * x) lost accuracy for x just above
+    // a negative integer. Reference values from mpmath:
+    //
+    //     from mpmath import mp
+    //     mp.dps = 50
+    //     for x in [-0.9999999999, -0.9999999999999999, -1.999999999999999, -2.999999999999]:
+    //         print(repr(float(mp.digamma(x))))
+    SET_FP_FORMAT()
+    using test_case = std::tuple<double, double>;
+    auto [x, desired] = GENERATE(
+        test_case{-0.9999999999, -9999999172.173574}, test_case{-0.9999999999999999, -9007199254740992.0},
+        test_case{-1.999999999999999, -900719925474098.2}, test_case{-2.999999999999, -999911107319.0139}
+    );
+
+    const double out = xsf::digamma(x);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 5e-16;
+    CAPTURE(x, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}

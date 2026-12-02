@@ -139,7 +139,7 @@ namespace cephes {
     } // namespace detail
 
     XSF_HOST_DEVICE inline double psi(double x) {
-        double y = 0.0;
+        double y = 0.0, w = 0.0;
         double q, r;
         int i, n;
 
@@ -159,7 +159,14 @@ namespace cephes {
                 set_error("psi", SF_ERROR_SINGULAR, NULL);
                 return cxx::numeric_limits<double>::quiet_NaN();
             }
-            y = -M_PI / cxx::tan(M_PI * r);
+            if (r < -0.99) {
+                /* tan has period pi: keep pi * r away from -pi. The cutoff is below the zeros
+                 * of psi (r > -0.973 for |x| < 2^52), where rounding changes are amplified.
+                 * w dominates the result, so it is added last. */
+                w = -M_PI / cxx::tan(M_PI * (r + 1.0));
+            } else {
+                y = -M_PI / cxx::tan(M_PI * r);
+            }
             x = 1.0 - x;
         }
 
@@ -170,7 +177,7 @@ namespace cephes {
                 y += 1.0 / i;
             }
             y -= detail::SCIPY_EULER;
-            return y;
+            return y + w;
         }
 
         /* use the recurrence relation to move x into [1, 2] */
@@ -185,12 +192,12 @@ namespace cephes {
         }
         if ((1.0 <= x) && (x <= 2.0)) {
             y += detail::digamma_imp_1_2(x);
-            return y;
+            return y + w;
         }
 
         /* x is large, use the asymptotic series */
         y += detail::psi_asy(x);
-        return y;
+        return y + w;
     }
 } // namespace cephes
 } // namespace xsf
