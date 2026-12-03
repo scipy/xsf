@@ -38,7 +38,7 @@ namespace detail {
     constexpr double loggamma_LOGPI = 1.1447298858494001741434262; // log(pi)
     constexpr double loggamma_TAYLOR_RADIUS = 0.2;
 
-    XSF_HOST_DEVICE cxx::complex<double> loggamma_stirling(cxx::complex<double> z) {
+    XSF_HOST_DEVICE inline cxx::complex<double> loggamma_stirling(cxx::complex<double> z) {
         /* Stirling series for log-Gamma
          *
          * The coefficients are B[2*n]/(2*n*(2*n - 1)) where B[2*n] is the
@@ -50,10 +50,16 @@ namespace detail {
         cxx::complex<double> rz = 1.0 / z;
         cxx::complex<double> rzz = rz / z;
 
-        return (z - 0.5) * cxx::log(z) - z + loggamma_HLOG2PI + rz * evalpoly(coeffs, 7, rzz);
+        cxx::complex<double> logz = cxx::log(z);
+        cxx::complex<double> w = (z - 0.5) * logz - z;
+        if (cxx::isfinite(z.real()) && cxx::abs(logz.imag()) < cxx::numeric_limits<double>::min()) {
+            // arg(z) ~ y/x underflows, so use Im((z - 1/2) log(z) - z) = y (log(x) - 1/(2x))
+            w.imag(z.imag() * (logz.real() - 0.5 / z.real()));
+        }
+        return w + loggamma_HLOG2PI + rz * evalpoly(coeffs, 7, rzz);
     }
 
-    XSF_HOST_DEVICE cxx::complex<double> loggamma_recurrence(cxx::complex<double> z) {
+    XSF_HOST_DEVICE inline cxx::complex<double> loggamma_recurrence(cxx::complex<double> z) {
         /* Backward recurrence relation.
          *
          * See Proposition 2.2 in [1] and the Julia implementation [2].
@@ -75,7 +81,8 @@ namespace detail {
         return loggamma_stirling(z) - cxx::log(shiftprod) - signflips * 2 * M_PI * cxx::complex<double>(0, 1);
     }
 
-    XSF_HOST_DEVICE cxx::complex<double> loggamma_taylor(cxx::complex<double> z) {
+    template <typename T>
+    XSF_HOST_DEVICE T loggamma_taylor(T z) {
         /* Taylor series for log-Gamma around z = 1.
          *
          * It is
@@ -102,6 +109,14 @@ namespace detail {
 XSF_HOST_DEVICE inline double loggamma(double x) {
     if (x < 0.0) {
         return cxx::numeric_limits<double>::quiet_NaN();
+    }
+    // lgam loses relative accuracy near its zeros at 1 and 2
+    if (cxx::abs(x - 1.0) < detail::loggamma_TAYLOR_RADIUS) {
+        // `+ 0.0` keeps +0 at x = 1
+        return detail::loggamma_taylor(x) + 0.0;
+    }
+    if (2.0 - detail::loggamma_TAYLOR_RADIUS < x && x < 2.0) {
+        return cxx::log(x - 1.0) + detail::loggamma_taylor(x - 1.0);
     }
     return cephes::lgam(x);
 }
@@ -159,6 +174,10 @@ XSF_HOST_DEVICE inline cxx::complex<double> rgamma(cxx::complex<double> z) {
     if (z.real() <= 0 && z == cxx::floor(z.real())) {
         // Zeros at 0, -1, -2, ...
         return 0.0;
+    }
+    if (z.imag() == 0 && -178 < z.real() && z.real() < cephes::detail::MAXGAM) {
+        // The real 1/Gamma is more accurate, and does not underflow or overflow too early here.
+        return {cephes::rgamma(z.real()), cxx::copysign(0.0, z.imag())};
     }
     cxx::complex<double> lg = loggamma(z);
     if (lg.real() == cxx::numeric_limits<double>::infinity()) {

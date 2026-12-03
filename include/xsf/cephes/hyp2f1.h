@@ -92,7 +92,7 @@ namespace cephes {
 
         /* Defining power series expansion of Gauss hypergeometric function */
         /* The `loss` parameter estimates loss of significance */
-        XSF_HOST_DEVICE double hys2f1(double a, double b, double c, double x, double *loss) {
+        XSF_HOST_DEVICE inline double hys2f1(double a, double b, double c, double x, double *loss) {
             double f, g, h, k, m, s, u, umax;
             cxx::uint64_t i;
             int ib, intflag = 0;
@@ -106,12 +106,13 @@ namespace cephes {
 
             ib = cxx::round(b);
 
-            if (cxx::abs(b - ib) < hyp2f1_EPS && ib <= 0 && cxx::abs(b) < cxx::abs(a)) {
-                /* .. except when `b` is a smaller negative integer */
+            if (cxx::abs(b - ib) < hyp2f1_EPS && ib <= 0 &&
+                (cxx::abs(b) < cxx::abs(a) || (b == -a && a <= hyp2f1_MAXITER))) {
+                /* .. except when `b` is a negative integer with |b| <= |a| */
                 f = b;
                 b = a;
                 a = f;
-                intflag = 1;
+                intflag = cxx::abs(a) != cxx::abs(b); /* not for the tie `b == -a` */
             }
 
             if ((cxx::abs(a) > cxx::abs(c) + 1 || intflag) && cxx::abs(c - a) > 2 && cxx::abs(a) > 2) {
@@ -155,7 +156,7 @@ namespace cephes {
         }
 
         /* Apply transformations for |x| near 1 then call the power series */
-        XSF_HOST_DEVICE double hyt2f1(double a, double b, double c, double x, double *loss) {
+        XSF_HOST_DEVICE inline double hyt2f1(double a, double b, double c, double x, double *loss) {
             double p, q, r, s, t, y, w, d, err, err1;
             double ax, id, d1, d2, e, y1;
             int i, aid, sign;
@@ -322,7 +323,7 @@ namespace cephes {
         /*
           15.4.2 Abramowitz & Stegun.
         */
-        XSF_HOST_DEVICE double hyp2f1_neg_c_equal_bc(double a, double b, double x) {
+        XSF_HOST_DEVICE inline double hyp2f1_neg_c_equal_bc(double a, double b, double x) {
             double k;
             double collector = 1;
             double sum = 1;
@@ -354,7 +355,7 @@ namespace cephes {
          *
          * AMS55 #15.2.10
          */
-        XSF_HOST_DEVICE double hyp2f1ra(double a, double b, double c, double x, double *loss) {
+        XSF_HOST_DEVICE inline double hyp2f1ra(double a, double b, double c, double x, double *loss) {
             double f2, f1, f0;
             int n;
             double t, err, da;
@@ -412,7 +413,7 @@ namespace cephes {
         }
     } // namespace detail
 
-    XSF_HOST_DEVICE double hyp2f1(double a, double b, double c, double x) {
+    XSF_HOST_DEVICE inline double hyp2f1(double a, double b, double c, double x) {
         double d, d1, d2, e;
         double p, q, r, s, y, ax;
         double ia, ib, ic, id, err;
@@ -556,9 +557,11 @@ namespace cephes {
             if (err < detail::hyp2f1_ETHRESH)
                 goto hypdon;
             /* Apply the recurrence if power series fails */
-            err = 0.0;
             aid = 2 - id;
             e = c + aid;
+            if (e == c) /* the recurrence would not change c */
+                goto hypdon;
+            err = 0.0;
             d2 = hyp2f1(a, b, e, x);
             d1 = hyp2f1(a, b, e + 1.0, x);
             q = a + b + 1.0;

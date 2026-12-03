@@ -10,7 +10,7 @@
 #include <cmath>
 #include <complex>
 #include <tuple>
-#include <xsf/hyp0f1.h>
+#include <xsf/cpu/hyp0f1.h>
 
 TEST_CASE("hyp0f1 basic real values", "[hyp0f1][xsf_tests]") {
     using test_case = std::tuple<double, double, double>;
@@ -354,4 +354,59 @@ TEST_CASE("hyp0f1 gh-1609 large v", "[hyp0f1][xsf_tests]") {
     const double error = xsf::extended_relative_error(result, expected);
     CAPTURE(v, result, expected, error);
     REQUIRE(error <= 1e-12);
+}
+
+TEST_CASE("hyp0f1 complex large b", "[hyp0f1][xsf_tests]") {
+    // Regression test: complex hyp0f1 returned inf or NaN for b = 200 (Gamma(b) overflows) and
+    // b = 1000 (the Bessel function also underflows). The tolerance allows for the rounding of
+    // gammaln(1000) ~ 5.9e3 in the exponent.
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    for b, z in [(200, 3 + 4j), (200, -30 + 40j), (1000, 3 + 4j)]:
+        r = mpmath.hyp0f1(b, z)
+        print(repr(float(r.real)), repr(float(r.imag)))
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<double, std::complex<double>, std::complex<double>>;
+    auto [b, z, expected] = GENERATE(
+        test_case{200.0, {3.0, 4.0}, {1.0149105206375437, 0.020299401967772655}},
+        test_case{200.0, {-30.0, 40.0}, {0.8435624987801352, 0.17112974553409274}},
+        test_case{1000.0, {3.0, 4.0}, {1.0029964840330383, 0.004011995309430498}}
+    );
+
+    const std::complex<double> result = xsf::hyp0f1(b, z);
+    const double error = xsf::extended_relative_error(result, expected);
+    const double rtol = 5e-12;
+    CAPTURE(b, z, result, expected, error, rtol);
+    REQUIRE(error <= rtol);
+}
+
+TEST_CASE("hyp0f1 real large z, b < 1", "[hyp0f1][xsf_tests]") {
+    // Regression test: the asymptotic fallback used arg^(-|b-1|) instead of arg^(1-b) for b < 1 and
+    // returned a finite value (e.g. -1.1e308) where the result overflows.
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    for b, z in [(-0.5, 1.3e5), (0.5, 1.28e5), (-2.5, 1.3e5)]:
+        print(mpmath.hyp0f1(b, z))  # -5.4e315, 2.8e310, -1.9e320
+    */
+    using test_case = std::tuple<double, double, double>;
+    auto [b, z, sign] =
+        GENERATE(test_case{-0.5, 1.3e5, -1.0}, test_case{0.5, 1.28e5, 1.0}, test_case{-2.5, 1.3e5, -1.0});
+
+    const double result = xsf::hyp0f1(b, z);
+    const double expected = sign * std::numeric_limits<double>::infinity();
+    CAPTURE(b, z, result, expected);
+    REQUIRE(result == expected);
 }

@@ -116,9 +116,9 @@ namespace cephes {
             return owens_t_SELECT_METHOD[iaint * 15 + ihint];
         }
 
-        XSF_HOST_DEVICE inline double owens_t_norm1(double x) { return xsf::cephes::erf(x / cxx::sqrt(2)) / 2; }
+        XSF_HOST_DEVICE inline double owens_t_norm1(double x) { return xsf::cephes::erf(x / cxx::sqrt(2.)) / 2; }
 
-        XSF_HOST_DEVICE inline double owens_t_norm2(double x) { return xsf::cephes::erfc(x / cxx::sqrt(2)) / 2; }
+        XSF_HOST_DEVICE inline double owens_t_norm2(double x) { return xsf::cephes::erfc(x / cxx::sqrt(2.)) / 2; }
 
         XSF_HOST_DEVICE inline double owensT1(double h, double a, double m) {
             int j = 1;
@@ -157,7 +157,7 @@ namespace cephes {
             double y = 1.0 / hs;
             double val = 0.0;
             double vi = a * cxx::exp(-0.5 * ah * ah) / cxx::sqrt(2 * M_PI);
-            double z = (xsf::cephes::ndtr(ah) - 0.5) / h;
+            double z = owens_t_norm1(ah) / h;
 
             while (1) {
                 val += z;

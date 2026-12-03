@@ -36,7 +36,7 @@ XSF_HOST_DEVICE inline float gammainccinv(float a, float p) {
     return gammainccinv(static_cast<double>(a), static_cast<double>(p));
 }
 
-XSF_HOST_DEVICE inline double gammaln(double x) { return cephes::lgam(x); }
+XSF_HOST_DEVICE inline double gammaln(double x) { return x < 0.0 ? cephes::lgam(x) : loggamma(x); }
 
 XSF_HOST_DEVICE inline float gammaln(float x) { return gammaln(static_cast<double>(x)); }
 
@@ -56,6 +56,11 @@ XSF_HOST_DEVICE inline cxx::complex<double> gamma(cxx::complex<double> z) {
         // Gamma poles at non-positive integers.
         set_error("gamma", SF_ERROR_SINGULAR, NULL);
         return {cxx::numeric_limits<double>::quiet_NaN(), cxx::numeric_limits<double>::quiet_NaN()};
+    }
+    const double maxgam = cephes::detail::MAXGAM;
+    if (z.imag() == 0 && -(maxgam - 1) < z.real() && z.real() < maxgam) {
+        // The real Gamma is more accurate, and its reflection formula cannot overflow here.
+        return {cephes::Gamma(z.real()), cxx::copysign(0.0, z.imag())};
     }
 
     if (z.real() <= -cxx::ldexp(1.0, cxx::numeric_limits<double>::digits)) {
@@ -86,8 +91,8 @@ XSF_HOST_DEVICE inline cxx::complex<float> gamma(cxx::complex<float> z) {
 }
 
 template <typename T>
-T gamma_ratio(T a, T b) {
-    return std::tgamma(a) / std::tgamma(b);
+XSF_HOST_DEVICE T gamma_ratio(T a, T b) {
+    return cxx::tgamma(a) / cxx::tgamma(b);
 }
 
 } // namespace xsf

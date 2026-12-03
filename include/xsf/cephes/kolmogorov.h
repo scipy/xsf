@@ -133,7 +133,7 @@ namespace cephes {
                 return {1.0, 0.0, 0};
             }
             /* x <= 0.040611972203751713 */
-            if (x <= M_PI / cxx::sqrt(-MIN_EXPABLE * 8)) {
+            if (x <= M_PI / cxx::sqrt(-MIN_EXPABLE * 8.)) {
                 return {1.0, 0.0, 0};
             }
 
@@ -182,14 +182,18 @@ namespace cephes {
                 double v = cxx::exp(logv);
                 /*
                  * Want q^((2k-1)^2)(1-q^(4k-1)) / q(1-q^3) < epsilon to break out of loop.
-                 * With KOLMOG_CUTOVER ~ 0.82, k <= 4.  Just unroll the loop, 4 iterations
+                 * With KOLMOG_CUTOVER ~ 0.82, k <= 5.  Just unroll the loop, 5 iterations
                  */
                 double vsq = v * v;
                 double v3 = cxx::pow(v, 3);
                 double vpwr;
 
+                vpwr = v3 * v3 * v3; /* v**9 */
+                P = 1 - vpwr * P;    /* P <- 1 - (1-v**(2k-1)) * P */
+                D = 4 * 4 - vpwr * (5 * 5);
+
                 vpwr = v3 * v3 * v; /* v**7 */
-                P = 1 - vpwr * P;   /* P <- 1 - (1-v**(2k-1)) * P */
+                P = 1 - vpwr * P;
                 D = 3 * 3 - vpwr * D;
 
                 vpwr = v3 * vsq;
@@ -206,7 +210,7 @@ namespace cephes {
                 cdf = 1 - sf;
                 pdf = D;
             }
-            pdf = cxx::fmax(0, pdf);
+            pdf = cxx::fmax(0., pdf);
             cdf = cxx::clamp(cdf, 0.0, 1.0);
             sf = cxx::clamp(sf, 0.0, 1.0);
             return {sf, cdf, pdf};
@@ -255,7 +259,7 @@ namespace cephes {
                  *  so (1-q^(-(4-1)*2*x^2)) = (1-exp(-6*0.8275^2) ~ (1-exp(-4.1)
                  */
                 constexpr double jiggerb = 256 * cxx::numeric_limits<double>::epsilon();
-                double pba = psf / (1.0 - cxx::exp(-4)) / 2, pbb = psf * (1 - jiggerb) / 2;
+                double pba = psf / (1.0 - cxx::exp(-4.)) / 2, pbb = psf * (1 - jiggerb) / 2;
                 double q0;
                 a = cxx::sqrt(-0.5 * cxx::log(pba));
                 b = cxx::sqrt(-0.5 * cxx::log(pbb));
@@ -455,7 +459,7 @@ namespace cephes {
             *Cman = man2;
         }
 
-        XSF_HOST_DEVICE double_double pow_D(const double_double &a, int m) {
+        XSF_HOST_DEVICE inline double_double pow_D(const double_double &a, int m) {
             /*
              * Using dd_npwr() here would be quite time-consuming.
              * Tradeoff accuracy-time by using pow().
@@ -496,7 +500,7 @@ namespace cephes {
          */
         constexpr int SM_MAX_EXPONENT = 960;
 
-        XSF_HOST_DEVICE double_double pow2Scaled_D(const double_double &a, int m, int *pExponent) {
+        XSF_HOST_DEVICE inline double_double pow2Scaled_D(const double_double &a, int m, int *pExponent) {
             /* Compute a^m = significand*2^expt and return as (significand, expt) */
             double_double ans, y;
             int ansE, yE;
@@ -695,7 +699,7 @@ namespace cephes {
                 return {sf, cdf, pdf};
             }
             /* Special case:  x is so big, the sf underflows double64 */
-            if (-2 * n * x * x < MINLOG) {
+            if (-2.0 * n * x * x < MINLOG) {
                 return {0, 1, 0};
             }
             /* Special case:  x >= 1 - 1/n */
@@ -729,8 +733,8 @@ namespace cephes {
                 int nUpperTerms = n - n1mxceil + 1;
                 bUseUpperSum = (nUpperTerms <= 1 && x < 0.5);
                 bUseUpperSum =
-                    (bUseUpperSum ||
-                     ((n >= SM_UPPERSUM_MIN_N) && (nUpperTerms <= SM_UPPER_MAX_TERMS) && (x <= 0.5 / cxx::sqrt(n))));
+                    (bUseUpperSum || ((n >= SM_UPPERSUM_MIN_N) && (nUpperTerms <= SM_UPPER_MAX_TERMS) &&
+                                      (x <= 0.5 / cxx::sqrt(static_cast<double>(n)))));
             }
             {
                 int start = 0, step = 1, nTerms = n1mxfl + 1;
@@ -776,8 +780,8 @@ namespace cephes {
 
                     if (isfinite(Aj) && (Aj != 0.0)) {
                         /* coeff = 1/x + (j-1)/(x+j/n) - (n-j)/(1-x-j/n) */
-                        dAjCoeff = (n * (v - 1)) / (double_double(nxfl + v) + alpha) -
-                                   ((n - v) * n) / (double_double(n - nxfl - v) - alpha);
+                        dAjCoeff = (static_cast<double>(n) * (v - 1)) / (double_double(nxfl + v) + alpha) -
+                                   (static_cast<double>(n - v) * n) / (double_double(n - nxfl - v) - alpha);
                         dAjCoeff = dAjCoeff + oneOverX;
                         dAj = Aj * dAjCoeff;
 
@@ -818,7 +822,7 @@ namespace cephes {
                     }
                 }
             }
-            pdf = cxx::fmax(0, pdf);
+            pdf = cxx::fmax(0., pdf);
             cdf = cxx::clamp(cdf, 0.0, 1.0);
             sf = cxx::clamp(sf, 0.0, 1.0);
             return {sf, cdf, pdf};
@@ -898,7 +902,7 @@ namespace cephes {
                 z0 = (z0 * z0 + R * cxx::exp(1 - z0)) / (1 + z0);
                 x = z0 / n;
                 a = xmin * (1 - 4 * cxx::numeric_limits<double>::epsilon());
-                a = cxx::fmax(a, 0);
+                a = cxx::fmax(a, 0.);
                 b = xmax * (1 + 4 * cxx::numeric_limits<double>::epsilon());
                 b = cxx::fmin(b, 1.0 / n);
                 x = cxx::clamp(x, a, b);
@@ -906,8 +910,8 @@ namespace cephes {
                 /* 4(b) : 1/n < x < (n-1)/n */
                 double xmin = 1 - psfrootn;
                 double logpsf = (psf < 0.5 ? cxx::log(psf) : cxx::log1p(-pcdf));
-                double xmax = cxx::sqrt(-logpsf / (2.0L * n));
-                double xmax6 = xmax - 1.0L / (6 * n);
+                double xmax = cxx::sqrt(-logpsf / (2.0 * n));
+                double xmax6 = xmax - 1.0L / (6.0L * n);
                 a = xmin;
                 b = xmax;
                 /* Allow for a little rounding error */

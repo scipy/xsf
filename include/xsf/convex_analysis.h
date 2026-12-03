@@ -2,6 +2,7 @@
 // Original implementation by argriffing.
 #pragma once
 
+#include "cephes/unity.h"
 #include "config.h"
 
 namespace xsf {
@@ -26,7 +27,20 @@ XSF_HOST_DEVICE inline double kl_div(double x, double y) {
     if (cxx::isnan(x) || cxx::isnan(y)) {
         return cxx::numeric_limits<double>::quiet_NaN();
     } else if (x > 0 && y > 0) {
-        return x * cxx::log(x / y) - x + y;
+        // With x = y (1 + e), this is y ((1 + e) log(1 + e) - e), which avoids cancellation near x = y
+        double e = (x - y) / y;
+        if (e == 0) {
+            return 0;
+        }
+        if (-0.5 <= e && e < 1) {
+            return y * (cephes::log1pmx(e) + e * cxx::log1p(e));
+        }
+        double ratio = x / y;
+        if (cxx::numeric_limits<double>::min() < ratio && ratio < cxx::numeric_limits<double>::infinity()) {
+            return x * cxx::log(ratio) - x + y;
+        }
+        // x / y under- or overflows, so take the logarithms first (as in rel_entr)
+        return x * (cxx::log(x) - cxx::log(y)) - x + y;
     } else if (x == 0 && y >= 0) {
         return y;
     } else {
@@ -89,13 +103,15 @@ XSF_HOST_DEVICE inline double pseudo_huber(double delta, double r) {
     } else if (delta == 0 || r == 0) {
         return 0;
     } else {
-        double u = delta;
-        double v = r / delta;
-        // The formula is u*u*(sqrt(1 + v*v) - 1), but to maintain
-        // precision with small v, we use
-        //   sqrt(1 + v*v) - 1  =  exp(0.5*log(1 + v*v)) - 1
-        //                      =  expm1(0.5*log1p(v*v))
-        return u * u * cxx::expm1(0.5 * cxx::log1p(v * v));
+        // delta^2 (sqrt(1 + v^2) - 1) = r^2 / (sqrt(1 + v^2) + 1) with v = r / delta,
+        // scaled by the larger of |r| and delta to avoid over- and underflow
+        r = cxx::fabs(r);
+        if (r <= delta) {
+            double v = r / delta;
+            return r * (r / (cxx::sqrt(1 + v * v) + 1));
+        }
+        double w = delta / r;
+        return r * (delta / (cxx::sqrt(1 + w * w) + w));
     }
 }
 

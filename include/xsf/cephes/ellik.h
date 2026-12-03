@@ -184,6 +184,11 @@ namespace cephes {
             /* DLMF 19.6.8, and 4.23.42 */
             return cxx::asinh(cxx::tan(phi));
         }
+        /* From about 2^53 on, the reduction below loses the residual.
+         * F(phi, m) = 2 phi K(m) / pi + O(K(m)), DLMF 19.2.10 */
+        if (cxx::abs(phi) > 9e15) {
+            return phi / M_PI_2 * ellpk(a);
+        }
         npio2 = floor(phi / M_PI_2);
         if (cxx::fmod(cxx::abs(npio2), 2.0) == 1.0)
             npio2 += 1;
@@ -226,11 +231,10 @@ namespace cephes {
             denom = 1.0 - temp * t * t;
             if (cxx::abs(denom) > 10 * detail::MACHEP) {
                 t = t * (1.0 + temp) / denom;
-                mod = (phi + M_PI_2) / M_PI;
             } else {
                 t = cxx::tan(phi);
-                mod = static_cast<int>(cxx::floor((phi - cxx::atan(t)) / M_PI));
             }
+            mod = static_cast<int>(cxx::round((phi - cxx::atan(t)) / M_PI));
             c = (a - b) / 2.0;
             temp = cxx::sqrt(a * b);
             a = (a + b) / 2.0;

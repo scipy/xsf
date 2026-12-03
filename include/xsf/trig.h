@@ -16,6 +16,7 @@
 #include "cephes/trig.h"
 #include "cephes/unity.h"
 #include "config.h"
+#include "cpu/numbers.h"
 #include "evalpoly.h"
 
 namespace xsf {
@@ -28,7 +29,7 @@ XSF_HOST_DEVICE T sinpi(T x) {
 template <typename T>
 XSF_HOST_DEVICE cxx::complex<T> sinpi(cxx::complex<T> z) {
     T x = z.real();
-    T piy = M_PI * z.imag();
+    T piy = numbers::pi_v<T> * z.imag();
     T abspiy = cxx::abs(piy);
     T sinpix = cephes::sinpi(x);
     T cospix = cephes::cospi(x);
@@ -45,27 +46,28 @@ XSF_HOST_DEVICE cxx::complex<T> sinpi(cxx::complex<T> z) {
      *
      * so we can compute exp(y/2), scale by the right factor of sin/cos
      * and then multiply by exp(y/2) to avoid overflow. */
+    T sgn_cospix = cxx::copysign(T(1.0), piy) * cospix;
     T exphpiy = cxx::exp(abspiy / 2);
     T coshfac;
     T sinhfac;
     if (exphpiy == cxx::numeric_limits<T>::infinity()) {
-        if (sinpix == 0.0) {
+        if (sinpix == T(0.0)) {
             // Preserve the sign of zero.
-            coshfac = cxx::copysign(0.0, sinpix);
+            coshfac = cxx::copysign(T(0.0), sinpix);
         } else {
-            coshfac = cxx::copysign(cxx::numeric_limits<T>::infinity(), sinpix);
+            coshfac = sinpix * cxx::numeric_limits<T>::infinity();
         }
-        if (cospix == 0.0) {
+        if (sgn_cospix == T(0.0)) {
             // Preserve the sign of zero.
-            sinhfac = cxx::copysign(0.0, cospix);
+            sinhfac = cxx::copysign(T(0.0), sgn_cospix);
         } else {
-            sinhfac = cxx::copysign(cxx::numeric_limits<T>::infinity(), cospix);
+            sinhfac = sgn_cospix * cxx::numeric_limits<T>::infinity();
         }
         return {coshfac, sinhfac};
     }
 
-    coshfac = 0.5 * sinpix * exphpiy;
-    sinhfac = 0.5 * cospix * exphpiy;
+    coshfac = sinpix * exphpiy * T(0.5);
+    sinhfac = sgn_cospix * exphpiy * T(0.5);
     return {coshfac * exphpiy, sinhfac * exphpiy};
 }
 
@@ -77,7 +79,7 @@ XSF_HOST_DEVICE T cospi(T x) {
 template <typename T>
 XSF_HOST_DEVICE cxx::complex<T> cospi(cxx::complex<T> z) {
     T x = z.real();
-    T piy = M_PI * z.imag();
+    T piy = numbers::pi_v<T> * z.imag();
     T abspiy = cxx::abs(piy);
     T sinpix = cephes::sinpi(x);
     T cospix = cephes::cospi(x);
@@ -87,27 +89,28 @@ XSF_HOST_DEVICE cxx::complex<T> cospi(cxx::complex<T> z) {
     }
 
     // See csinpi(z) for an idea of what's going on here.
+    T sgn_sinpix = -cxx::copysign(T(1.0), piy) * sinpix;
     T exphpiy = cxx::exp(abspiy / 2);
     T coshfac;
     T sinhfac;
     if (exphpiy == cxx::numeric_limits<T>::infinity()) {
-        if (sinpix == 0.0) {
+        if (cospix == T(0.0)) {
             // Preserve the sign of zero.
-            coshfac = cxx::copysign(0.0, cospix);
+            coshfac = cxx::copysign(T(0.0), cospix);
         } else {
-            coshfac = cxx::copysign(cxx::numeric_limits<T>::infinity(), cospix);
+            coshfac = cospix * cxx::numeric_limits<T>::infinity();
         }
-        if (cospix == 0.0) {
+        if (sgn_sinpix == T(0.0)) {
             // Preserve the sign of zero.
-            sinhfac = cxx::copysign(0.0, sinpix);
+            sinhfac = cxx::copysign(T(0.0), sgn_sinpix);
         } else {
-            sinhfac = cxx::copysign(cxx::numeric_limits<T>::infinity(), sinpix);
+            sinhfac = sgn_sinpix * cxx::numeric_limits<T>::infinity();
         }
         return {coshfac, sinhfac};
     }
 
-    coshfac = 0.5 * cospix * exphpiy;
-    sinhfac = 0.5 * sinpix * exphpiy;
+    coshfac = cospix * exphpiy * T(0.5);
+    sinhfac = sgn_sinpix * exphpiy * T(0.5);
     return {coshfac * exphpiy, sinhfac * exphpiy};
 }
 

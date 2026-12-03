@@ -23,7 +23,7 @@ namespace cephes {
 
     namespace detail {
 
-        XSF_HOST_DEVICE double find_inverse_s(double p, double q) {
+        XSF_HOST_DEVICE inline double find_inverse_s(double p, double q) {
             /*
              * Computation of the Incomplete Gamma Function Ratios and their Inverse
              * ARMIDO R. DIDONATO and ALFRED H. MORRIS, JR.
@@ -171,7 +171,7 @@ namespace cephes {
                     if (w < 3 * a) {
                         result = w;
                     } else {
-                        double D = cxx::fmax(2, a * (a - 1));
+                        double D = cxx::fmax(2., a * (a - 1));
                         double lg = xsf::cephes::lgam(a);
                         double lb = cxx::log(q) + lg;
                         if (lb < -D * 2.3) {

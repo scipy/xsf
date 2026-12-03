@@ -26,6 +26,7 @@
 #include "config.h"
 #include "digamma.h"
 #include "error.h"
+#include "loggamma.h"
 
 namespace xsf {
 
@@ -68,6 +69,19 @@ namespace detail {
         return res;
     }
 
+    XSF_HOST_DEVICE inline double wb_log_series(double a, double b, double x, unsigned int nstop) {
+        /* log(Phi(a, b, x)) from wb_series. Split off the k=0 term to keep
+         * the accuracy when Phi is close to 1:
+         * log(Phi) = log(t0) + log1p(sum_{k>=1} t_k / t0), t0 = 1/Gamma(b).
+         */
+        double t0 = cephes::rgamma(b);
+        double tail = wb_series(a, b, x, 1, nstop);
+        if (tail < t0) {
+            return -xsf::loggamma(b) + cxx::log1p(tail / t0);
+        }
+        return cxx::log(t0 + tail);
+    }
+
     template <bool log_wb>
     XSF_HOST_DEVICE inline double wb_large_a(double a, double b, double x, int n) {
         /* 2. Taylor series expansion in x=0, for large a.
@@ -88,13 +102,26 @@ namespace detail {
         double lnx = cxx::log(x);
         // For numerical stability, we factor out the maximum term exp(..) with k=k_max
         // but only if it is larger than 0.
-        double max_exponent = cxx::fmax(0, k_max * lnx - cephes::lgam(k_max + 1) - cephes::lgam(a * k_max + b));
-        for (int k = nstart; k < nstart + n; k++) {
+        double max_exponent = cxx::fmax(0., k_max * lnx - cephes::lgam(k_max + 1) - cephes::lgam(a * k_max + b));
+        int kstart = nstart;
+        if (log_wb && nstart == 0 && b > 0) {
+            // For the log, if the k=0 term is the largest, factor it out instead and add the
+            // other terms with log1p, for accuracy when the result is close to 0. The terms
+            // are log-concave in k, so k=0 is the largest if the k=1 term is not larger.
+            double lgam_b = xsf::loggamma(b);
+            if (lnx - cephes::lgam(a + b) <= -lgam_b) {
+                max_exponent = -lgam_b;
+                kstart = 1;
+            }
+        }
+        for (int k = kstart; k < nstart + n; k++) {
             res += cxx::exp(k * lnx - cephes::lgam(k + 1) - cephes::lgam(a * k + b) - max_exponent);
         }
 
         if (!log_wb) {
             res *= cxx::exp(max_exponent);
+        } else if (kstart > nstart) {
+            res = max_exponent + cxx::log1p(res);
         } else {
             // logarithm of Wright's function
             res = max_exponent + cxx::log(res);
@@ -184,8 +211,10 @@ namespace detail {
             double dg = digamma(b);
             // pg1 = polygamma(1, b)
             double pg1 = cephes::zeta(2, b);
+            // the leading term 1, left out for log1p
+            const double lead = log_wb ? 0 : 1;
             if (order <= 2) {
-                res = 1 + a * x * (-dg + 0.5 * a * (1 + x) * (dg * dg - pg1));
+                res = lead + a * x * (-dg + 0.5 * a * (1 + x) * (dg * dg - pg1));
             } else {
                 if (order > 5) {
                     order = 5;
@@ -196,7 +225,7 @@ namespace detail {
                 B[1] = -dg;
                 B[2] = dg * dg - pg1;
                 B[3] = (-dg * dg + 3 * pg1) * dg - pg2;
-                A[order] = 1;
+                A[order] = lead;
                 A[order - 1] = X[1] * B[1];
                 A[order - 2] = X[2] * B[2] / 2.;
                 A[order - 3] = X[3] * B[3] / 6.;
@@ -221,7 +250,7 @@ namespace detail {
                 res *= exp_rgamma(x, b);
             } else {
                 // logarithm of Wright's function
-                res = x - cephes::lgam(b) + cxx::log(res);
+                res = x - xsf::loggamma(b) + cxx::log1p(res);
             }
         }
         return res;
@@ -443,17 +472,25 @@ namespace detail {
                   898376974770592. * A[2] - 156998277198784. * a + 573840801152.));
 
         double Z = cxx::pow(a * x, 1 / Ap1[1]);
+        if (cxx::isinf(Z)) {
+            // a * x overflowed, but Z does not
+            Z = cxx::pow(a, 1 / Ap1[1]) * cxx::pow(x, 1 / Ap1[1]);
+        }
         double Zp = 1.;
         double res = C[0];
         for (int k = 1; k < 9; k++) {
             Zp /= Z;
             res += (k % 2 == 0 ? 1 : -1) * C[k] * Zp;
         }
-        if (!log_wb) {
+        const double max_exp = 700;
+        if (!log_wb && Ap1[1] / a * Z <= max_exp) {
             res *= cxx::pow(Z, 0.5 - b) * cxx::exp(Ap1[1] / a * Z);
         } else {
-            // logarithm of Wright's function
+            // logarithm of Wright's function; above max_exp, pow and exp can over/underflow separately
             res = cxx::log(Z) * (0.5 - b) + Ap1[1] / a * Z + cxx::log(res);
+            if (!log_wb) {
+                res = cxx::exp(res);
+            }
         }
         return res;
     }
@@ -780,17 +817,19 @@ XSF_HOST_DEVICE inline double wright_bessel_t(double a, double b, double x) {
 
     if (x <= 1) {
         // 18 term Taylor Series => error mostly smaller 5e-14
-        double res = detail::wb_series(a, b, x, 0, 18);
-        if (log_wb)
-            res = cxx::log(res);
-        return res;
+        if (log_wb) {
+            return detail::wb_log_series(a, b, x, 18);
+        } else {
+            return detail::wb_series(a, b, x, 0, 18);
+        }
     }
     if (x <= 2) {
         // 20 term Taylor Series => error mostly smaller 1e-12 to 1e-13
-        double res = detail::wb_series(a, b, x, 0, 20);
-        if (log_wb)
-            res = cxx::log(res);
-        return res;
+        if (log_wb) {
+            return detail::wb_log_series(a, b, x, 20);
+        } else {
+            return detail::wb_series(a, b, x, 0, 20);
+        }
     }
     if (a >= 5) {
         /* Taylor series around the approximate maximum term.
@@ -799,7 +838,7 @@ XSF_HOST_DEVICE inline double wright_bessel_t(double a, double b, double x) {
             if (x <= 1e11) {
                 order = 6;
             } else {
-                order = static_cast<int>(cxx::fmin(cxx::log10(x) - 5 + b / 10, 30));
+                order = static_cast<int>(cxx::fmin(cxx::log10(x) - 5 + b / 10, 30.));
             }
         } else {
             if (x <= 1e4) {
@@ -809,7 +848,7 @@ XSF_HOST_DEVICE inline double wright_bessel_t(double a, double b, double x) {
             } else if (x <= 1e10) {
                 order = static_cast<int>(4 * cxx::log10(x) - 16);
             } else {
-                order = static_cast<int>(cxx::fmin(6 * cxx::log10(x) - 36, 100));
+                order = static_cast<int>(cxx::fmin(6 * cxx::log10(x) - 36, 100.));
             }
         }
         return detail::wb_large_a<log_wb>(a, b, x, order);

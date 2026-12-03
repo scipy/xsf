@@ -22,13 +22,13 @@ build = {
 build-dependencies = {
   xsref = {
     git = "https://github.com/scipy/xsref",
-    rev = "b511621d228fdc660f3471f2855fd9955652f34d",
+    rev = "537a2bcc0212e248d1a94ae512a81534df29a419",
   },
   ccache = "*",
 }
 host-dependencies = {
   catch2 = "*",
-  libarrow-all = "*",
+  libarrow-all = ">=22,<23", # Arrow 23 requires C++20; tests must use C++17.
 }
 run-dependencies = {
   cmake = "*",
