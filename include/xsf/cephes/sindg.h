@@ -116,9 +116,7 @@ namespace cephes {
             return (0.0);
         }
 
-        /* Reduce modulo a full turn. Exact: 360 is representable and fmod is
-         * exact. The octant index below is taken modulo 8, so dropping whole
-         * turns does not change the result. */
+        /* Reduce before computing the octant index. */
         x = cxx::fmod(x, 360.0);
 
         y = cxx::floor(x / 45.0); /* integer part of x/M_PI_4 */
@@ -171,9 +169,7 @@ namespace cephes {
             return (0.0);
         }
 
-        /* Reduce modulo a full turn. Exact: 360 is representable and fmod is
-         * exact. The octant index below is taken modulo 8, so dropping whole
-         * turns does not change the result. */
+        /* Reduce before computing the octant index. */
         x = cxx::fmod(x, 360.0);
 
         y = cxx::floor(x / 45.0);

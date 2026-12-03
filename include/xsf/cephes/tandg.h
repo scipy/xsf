@@ -103,9 +103,7 @@ namespace cephes {
                 return 0.0;
             }
 
-            /* Reduce modulo a full turn. Exact: 360 is representable and fmod
-             * is exact. A turn is an even number of half turns, so the parity
-             * of k below is unchanged. */
+            /* Reduce before computing the quadrant. */
             x = cxx::fmod(x, 360.0);
 
             /* modulo 180 */
