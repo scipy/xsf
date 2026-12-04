@@ -354,7 +354,9 @@ namespace detail {
                 d1_ += 1 / (1.0 + k_);    // d1 = digamma(1 + k)
                 d2_ += 1 / (1 + m_ + k_); // d2 = digamma(1 + m + k)
                 d3_ += 1 / (a_ + k_);     // d3 = digamma(a + k)
-                d4_ -= 1 / (n_ - k_ - 1); // d4 = digamma(c - a - k)
+                if (k_ + 1 < n_) {
+                    d4_ -= 1 / (n_ - k_ - 1); // d4 = digamma(c - a - k)
+                }
                 factor_ *= (b_ + m_ + k_) * (1 - c_ + b_ + m_ + k_) / ((k_ + 1) * (m_ + k_ + 1)) / z_;
                 ++k_;
                 return term;
@@ -506,6 +508,10 @@ namespace detail {
             cephes::Gamma(c) * (cephes::rgamma(a) * cephes::rgamma(c - b) * cxx::pow(-z, -a));
         double n = c - a;
         if (abs(n - cxx::round(n)) < hyp2f1_EPS) {
+            // Use the integer index, so that the k == n step runs; c > 1 avoids a pole of binom(c - 1, b - 1).
+            if (cxx::round(n) > 0 && c > 1) {
+                n = cxx::round(n);
+            }
             auto series_generator2 = Hyp2f1Transform2LimitSeriesCminusAIntGenerator(a, b, c, m, n, z);
             result +=
                 prefactor *
