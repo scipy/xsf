@@ -27,3 +27,35 @@ TEST_CASE("lpmv endpoint x=-1 gives signed infinity for m=0 gh-82", "[lpmv][xsf_
         REQUIRE(!std::signbit(w)); // positive infinity
     }
 }
+
+TEST_CASE("lpmv large order", "[lpmv][xsf_tests]") {
+    // Regression test: (2m)! overflowed and 1/m! underflowed for large m, e.g. lpmv(0.1, 86, 86) was inf.
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    for m, v, x in [(86, 86, 0.1), (150, 150, 0.1), (85, 88, -0.011235955056179775)]:
+        print(f"lpmv({x!r}, {m}, {v}) = {float(mpmath.legenp(v, m, mpmath.mpf(x), type=2))!r}")
+
+    # legenp does not converge here, so use P_m^m(x) = (-1)^m (2m - 1)!! (1 - x^2)^(m/2)
+    x = mpmath.mpf(1 - 2**-23)
+    print(f"lpmv({float(x)!r}, 150, 150) = {float(mpmath.fac2(299) * (1 - x * x) ** 75)!r}")
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<double, int, double, double>;
+    auto [x, m, v, desired] = GENERATE(
+        test_case{0.1, 86, 86.0, 7.391608284726503e+154}, test_case{0.1, 150, 150.0, 1.7662406591149976e+306},
+        test_case{0.9999998807907104, 150, 150.0, 7.49748311276964e-191},
+        test_case{-0.011235955056179775, 85, 88.0, -1.0927257580663914e+155}
+    );
+
+    const double out = xsf::specfun::lpmv(x, m, v);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 5e-14;
+    CAPTURE(x, m, v, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
