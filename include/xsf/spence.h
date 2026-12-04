@@ -2,13 +2,12 @@
  * Original authorship information below.
  *
  * Implement Spence's function, a.k.a. the dilogarithm, for complex
- * arguments. Note that our definition differs from that in the sources
+ * arguments. Note that our definition differs from Li2 in DLMF
  * by the mapping z -> 1 - z.
  *
- * Sources
- * [1] Zagier, "The Dilogarithm Function"
- * [2] functions.wolfram.com
- * [3] Ginsberg, Zaborowski, "The Dilogarithm Function of a Real Argument"
+ * The complex dilogarithm is summed with its Bernoulli series in
+ * u = -log(1 - w), after mapping w with the reflection formula (complex
+ * form of DLMF 25.12.6) and the inversion formula (DLMF 25.12.4).
  *
  * Author: Josh Wilson
  */
@@ -17,96 +16,88 @@
 
 #include "cephes/spence.h"
 #include "config.h"
-#include "zlog1.h"
 
 namespace xsf {
 namespace detail {
-    // Relative tolerance for the series
-    constexpr double TOL = 2.220446092504131e-16;
     constexpr double PISQ_6 = 1.6449340668482264365;
 
-    XSF_HOST_DEVICE inline cxx::complex<double> cspence_series0(cxx::complex<double> z) {
-        // A series centered at z = 0; see http://functions.wolfram.com/10.07.06.0005.02
-        cxx::complex<double> zfac = 1;
-        cxx::complex<double> sum1 = 0;
-        cxx::complex<double> sum2 = 0;
-        cxx::complex<double> term1, term2;
+    // B_(2k)/(2k + 1)! for k = 10, ..., 1
+    constexpr double cspence_B[10] = {
+        -174611.0 / (330.0 * 51090942171709440000.0),
+        43867.0 / (798.0 * 121645100408832000.0),
+        -3617.0 / (510.0 * 355687428096000.0),
+        7.0 / (6.0 * 1307674368000.0),
+        -691.0 / (2730.0 * 6227020800.0),
+        5.0 / (66.0 * 39916800.0),
+        -1.0 / (30.0 * 362880.0),
+        1.0 / (42.0 * 5040.0),
+        -1.0 / (30.0 * 120.0),
+        1.0 / (6.0 * 6.0),
+    };
 
-        if (z == 0.) {
-            return PISQ_6;
-        }
-
-        for (int n = 1; n < 500; n++) {
-            zfac *= z;
-            term1 = zfac / static_cast<double>(n * n);
-            sum1 += term1;
-            term2 = zfac / static_cast<double>(n);
-            sum2 += term2;
-            if (cxx::abs(term1) <= TOL * cxx::abs(sum1) && cxx::abs(term2) <= TOL * cxx::abs(sum2)) {
-                break;
-            }
-        }
-
-        return (PISQ_6 - sum1 + detail::zlog1(z) * sum2);
-    }
-
-    XSF_HOST_DEVICE inline cxx::complex<double> cspence_series1(cxx::complex<double> z) {
+    XSF_HOST_DEVICE inline cxx::complex<double> cspence_series(cxx::complex<double> u) {
         /*
-         * A series centered at z = 1 which enjoys faster convergence than
-         * the Taylor series. See [3]. The number of terms used comes from
-         * bounding the absolute tolerance at the edge of the radius of
-         * convergence where the sum is O(1).
+         * Li2(w) = sum B_n u^(n+1)/(n+1)! with u = -log(1 - w).
+         * For |w| <= 1 and Re(w) <= 1/2, |u/(2 pi)|^2 < 0.04, so ten even
+         * Bernoulli terms leave a tail below 2^-53 |u|.
          */
-        cxx::complex<double> zfac = 1;
-        cxx::complex<double> res = 0;
-        cxx::complex<double> term, zz;
-
-        if (z == 1.) {
-            return 0;
+        cxx::complex<double> u2 = u * u;
+        cxx::complex<double> p = cspence_B[0];
+        for (int k = 1; k < 10; k++) {
+            p = p * u2 + cspence_B[k];
         }
-
-        z = 1. - z;
-        zz = z * z;
-        for (int n = 1; n < 500; n++) {
-            zfac *= z;
-            // Do the divisions one at a time to guard against overflow
-            double dn = static_cast<double>(n);
-            term = ((zfac / (dn * dn)) / ((dn + 1) * (dn + 1))) / ((dn + 2) * (dn + 2));
-            res += term;
-            if (cxx::abs(term) <= TOL * cxx::abs(res)) {
-                break;
-            }
-        }
-        res *= 4. * zz;
-        res += 4. * z + 5.75 * zz + 3. * (1. - zz) * detail::zlog1(1. - z);
-        res /= 1. + 4. * z + zz;
-        return res;
+        return u + u2 * (u * p - 0.25);
     }
 
 } // namespace detail
 
 XSF_HOST_DEVICE inline cxx::complex<double> spence(cxx::complex<double> z) {
     /*
-     * Compute Spence's function for complex arguments. The strategy is:
-     * - If z is close to 0, use a series centered at 0.
-     * - If z is far away from 1, use the reflection formula
-     *
-     * spence(z) = -spence(z/(z - 1)) - pi**2/6 - ln(z - 1)**2/2
-     *
-     * to move close to 1. See [1].
-     * - If z is close to 1, use a series centered at 1.
+     * Compute Spence's function spence(z) = Li2(1 - z) for complex arguments.
+     * Map w = 1 - z into |w| <= 1, Re(w) <= 1/2 with the reflection formula
+     * (complex form of DLMF 25.12.6) and the inversion formula (DLMF
+     * 25.12.4), then sum the Bernoulli series in u = -log(1 - w).
      */
-    if (cxx::isnan(z.real()) || cxx::isnan(z.imag())) {
+    if (!cxx::isfinite(z.real()) || !cxx::isfinite(z.imag())) {
         return cxx::complex<double>{cxx::numeric_limits<double>::quiet_NaN(), cxx::numeric_limits<double>::quiet_NaN()};
-    } else if (cxx::abs(z) < 0.5) {
-        // This step isn't necessary, but this series converges faster.
-        return detail::cspence_series0(z);
-    } else if (cxx::abs(z - 1.) > 1.) {
-        return -detail::cspence_series1(z / (z - 1.)) - detail::PISQ_6 -
-               0.5 * detail::zlog1(z - 1.) * detail::zlog1(z - 1.);
-    } else {
-        return detail::cspence_series1(z);
     }
+    if (z == 0.) {
+        return detail::PISQ_6;
+    }
+
+    double x = z.real();
+    double y = z.imag();
+    double y2 = y * y;
+    double r2 = x * x + y2;
+    if (x < 0.5 && r2 <= 1.) {
+        // Reflection leaves Li2(z); expand |1 - z|^2 - 1 before rounding 1 - x
+        cxx::complex<double> u{-0.5 * cxx::log1p(r2 - 2. * x), cxx::atan2(y, 1. - x)};
+        return detail::PISQ_6 + (cxx::log(z) * u - detail::cspence_series(u));
+    }
+
+    cxx::complex<double> v = z - 1.;
+    r2 = v.real() * v.real() + y2;
+    if (r2 <= 1.) {
+        if (v == 0.) {
+            return 0.;
+        }
+        // Here Re(z) >= 1/2; keep |z|^2 - 1 accurate near z = 1
+        cxx::complex<double> u{-0.5 * cxx::log1p(v.real() * (x + 1.) + y2), -cxx::atan2(y, x)};
+        return detail::cspence_series(u);
+    }
+
+    cxx::complex<double> log_v = cxx::log(v);
+    cxx::complex<double> half_log_sq = 0.5 * (log_v * log_v);
+    if (!cxx::isfinite(r2)) {
+        // If |v|^2 overflows, the inverted series is smaller than 2^-511
+        return -detail::PISQ_6 - half_log_sq;
+    }
+
+    // Inversion leaves Li2(-1/v) with real part <= 1/2 since |z| >= 1;
+    // |1 + 1/v|^2 - 1 = (2 Re(z) - 1)/|v|^2
+    double inv_r2 = 1. / r2;
+    cxx::complex<double> u{-0.5 * cxx::log1p((2. * x - 1.) * inv_r2), cxx::atan2(y * inv_r2, 1. + v.real() * inv_r2)};
+    return -detail::PISQ_6 - detail::cspence_series(u) - half_log_sq;
 }
 
 XSF_HOST_DEVICE inline cxx::complex<float> spence(cxx::complex<float> z) {
