@@ -1087,6 +1087,17 @@ void lqmn(std::complex<T> z, OutputMat1 cqm, OutputMat2 cqd) {
     zq = sqrt(zs);
 
     cq0 = lq0(z);
+    // Inside the unit disk, Q = i^m Q3 + i J P with J = sgn(Im z) pi/2 (DLMF 14.23.2), where the type 3
+    // function Q3 uses sqrt(z^2 - 1) = i sqrt(1 - z^2). Q3 is minimal in n and P in m, so the recurrence
+    // in m below loses Q3 once P has grown by about rho^(2 n), rho = max |z +- sqrt(z^2 - 1)|. Unless that is
+    // below e^3, also compute Q3 by the backward recurrences in n.
+    const std::complex<T> jump(0, std::copysign(numbers::pi_v<T> / 2, imag(z)));
+    T log_rho = 0;
+    if (ls == 1 && imag(z) != 0) {
+        const std::complex<T> w = numbers::i_v<T> * zq;
+        log_rho = log(std::max(abs(z + w), abs(z - w)));
+    }
+    const bool interior = (n + 1) * log_rho >= 1.5;
     if (xc < 1.0001) {
         cqm(0, 0) = cq0;
         cqm(1, 0) = -static_cast<T>(1) / zq;
@@ -1107,8 +1118,19 @@ void lqmn(std::complex<T> z, OutputMat1 cqm, OutputMat2 cqd) {
                             static_cast<T>(ls * (j + i - 1) * (j - i + 2)) * cqm(i - 2, j);
             }
         }
-    } else {
-        if (xc > 1.1) {
+    }
+    if (!(xc < 1.0001) || interior) {
+        if (interior) {
+            for (i = 0; i <= m; i++) {
+                for (j = 0; j <= n; j++) {
+                    cqd(i, j) = cqm(i, j);
+                }
+            }
+            cq0 -= jump;
+            zq *= numbers::i_v<T>;
+            // starting at n + k gives an error of rho^(-2 k)
+            km = n + static_cast<int>(std::ceil(std::log(std::numeric_limits<T>::epsilon()) / (-2 * log_rho)));
+        } else if (xc > 1.1) {
             km = 40 + m + n;
         } else {
             km = (40 + m + n) * ((int)(-1.0 - 1.8 * log(xc - 1.)));
@@ -1169,6 +1191,48 @@ void lqmn(std::complex<T> z, OutputMat1 cqm, OutputMat2 cqd) {
                 cqm(i + 2, j) = cqf;
                 cq0 = cq1;
                 cq1 = cqf;
+            }
+        }
+
+        if (interior) {
+            // replace the forward values from the first order where they are off by more than rounding
+            zq = sqrt(zs);
+            auto l1 = [](std::complex<T> c) { return std::abs(real(c)) + std::abs(imag(c)); };
+            // rounding, including the cancellation in 1 - z^2
+            const T tol = 64 * std::numeric_limits<T>::epsilon() * std::max(static_cast<T>(1), l1(z * z) / l1(zs));
+            std::complex<T> phase = 1, pii = 1, p0, p1, p, q3, q;
+            for (i = 0; i <= m; i++) {
+                p0 = 0;
+                p1 = 0;
+                for (j = 0; j <= n; j++) {
+                    // P_j^i from P_i^i by the recurrence in the degree (DLMF 14.10.3)
+                    if (j < i) {
+                        p = 0;
+                    } else if (j == i) {
+                        p = pii;
+                    } else {
+                        p = (static_cast<T>(2 * j - 1) * z * p1 - static_cast<T>(j + i - 1) * p0) /
+                            static_cast<T>(j - i);
+                    }
+                    p0 = p1;
+                    p1 = p;
+                    q3 = phase * cqm(i, j);
+                    q = q3 + jump * p;
+                    // the forward values should satisfy zq Q_j^i = (j - i + 1) z Q_j^(i-1) - (j + i - 1) Q_(j-1)^(i-1)
+                    // (DLMF 14.10.2 and 14.10.3); Q_j^i for i > j + 1 follows from Q_j^(j+1) alone
+                    bool off = false;
+                    if (i >= 2 && i <= j + 1) {
+                        const std::complex<T> u = static_cast<T>(j - i + 1) * z * cqd(i - 1, j);
+                        const std::complex<T> v = static_cast<T>(j + i - 1) * cqd(i - 1, j - 1);
+                        const std::complex<T> w = zq * cqd(i, j);
+                        off = l1(w - u + v) > tol * std::max({l1(u), l1(v), l1(w)}) &&
+                              l1(cqd(i, j) - q) > tol * (l1(q3) + l1(p));
+                    }
+                    const bool repaired = i > 0 && cqm(i - 1, j) != cqd(i - 1, j);
+                    cqm(i, j) = std::isfinite(l1(q)) && (repaired || off) ? q : cqd(i, j);
+                }
+                phase *= numbers::i_v<T>;
+                pii *= -static_cast<T>(2 * i + 1) * zq;
             }
         }
     }
