@@ -4249,6 +4249,7 @@ namespace specfun {
 
         int mx, neg_m, nv, j;
         double vx, pmv, v0, p0, p1, g1, g2;
+        bool linear;
         if ((x == -1.0) && (v != (int)v)) {
             if (m == 0) {
                 double vs = sin(v * M_PI) / (v * M_PI);
@@ -4276,10 +4277,12 @@ namespace specfun {
         }
         nv = (int)vx;
         v0 = vx - nv;
-        if ((nv > 2) && (nv > mx)) {
+        // The series for P_{m+1}^m cancels near x = 0, use P_{m+1}^m = (2m+1) x P_m^m (DLMF 14.10.3)
+        linear = (v0 == 0.0) && (nv > mx) && (fabs(x) <= 1.0 / (vx + 1.0));
+        if (((nv > 2) || linear) && (nv > mx)) {
             // Up-recursion on degree, AMS 8.5.3 / DLMF 14.10.3
             p0 = lpmv0(v0 + mx, mx, x);
-            p1 = lpmv0(v0 + mx + 1, mx, x);
+            p1 = linear ? (2.0 * mx + 1.0) * x * p0 : lpmv0(v0 + mx + 1, mx, x);
             pmv = p1;
             for (j = mx + 2; j <= nv; j++) {
                 pmv = ((2 * (v0 + j) - 1) * x * p1 - (v0 + j - 1 + mx) * p0) / (v0 + j - mx);
