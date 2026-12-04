@@ -790,6 +790,15 @@ XSF_HOST_DEVICE complex<T> sqrt(const complex<T> &z) {
 }
 
 template <typename T>
+XSF_HOST_DEVICE complex<T> acos(const complex<T> &z) {
+#if defined(XSF_TARGET_CUDA)
+    return thrust::acos(z);
+#else
+    return std::acos(z);
+#endif
+}
+
+template <typename T>
 XSF_HOST_DEVICE complex<T> conj(const complex<T> &z) {
 #if defined(XSF_TARGET_CUDA)
     return thrust::conj(z);

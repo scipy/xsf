@@ -1205,3 +1205,26 @@ TEST_CASE("eval_gegenbauer large degree prefactor", "[eval_gegenbauer][xsf_tests
     CAPTURE(out, desired, rtol);
     REQUIRE(xsf::extended_relative_error(out, desired) <= rtol);
 }
+
+TEST_CASE("eval_chebyt, eval_chebyu complex non-integer degree", "[eval_chebyt][eval_chebyu][xsf_tests]") {
+    // Regression test: the 2F1 series cancelled for complex x and non-integer n.
+    // import mpmath as mp
+    // mp.mp.dps = 50
+    // for n, z in [(50.5, 0.3 + 0.2j), (-20.25, -1.5 + 1e-3j)]:
+    //     z = mp.mpc(z)
+    //     print(repr(complex(mp.hyp2f1(-n, n, 0.5, (1 - z) / 2))))
+    //     print(repr(complex((n + 1) * mp.hyp2f1(-n, n + 2, 1.5, (1 - z) / 2))))
+    SET_FP_FORMAT()
+    using cd = std::complex<double>;
+    const cd z1{0.3, 0.2}, z2{-1.5, 1e-3};
+    auto [out, desired] = GENERATE_COPY(
+        std::make_tuple(xsf::eval_chebyt(50.5, z1), cd{2298.274313068606, 17832.86153714356}),
+        std::make_tuple(xsf::eval_chebyu(50.5, z1), cd{8038.859821670333, 21139.9755024397}),
+        std::make_tuple(xsf::eval_chebyt(-20.25, z2), cd{104757319.72614571, 101029669.3445649}),
+        std::make_tuple(xsf::eval_chebyu(-20.25, z2), cd{-35716947.46310847, -34590683.567721605})
+    );
+
+    const double rtol = 1e-13;
+    CAPTURE(out, desired, rtol);
+    REQUIRE(xsf::extended_relative_error(out, desired) <= rtol);
+}
