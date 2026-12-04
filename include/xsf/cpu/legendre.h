@@ -194,7 +194,9 @@ struct assoc_legendre_p_recurrence_m_abs_m<T, assoc_legendre_norm_policy> {
     void operator()(int m, T (&res)[2]) const {
         int m_abs = abs(m);
 
-        T fac = branch_cut_sign * sqrt(T((2 * m_abs + 1) * (2 * m_abs - 1)) / T(4 * m_abs * (m_abs - 1)));
+        T fac =
+            branch_cut_sign *
+            sqrt(remove_complex_t<T>((2 * m_abs + 1) * (2 * m_abs - 1)) / remove_complex_t<T>(4 * m_abs * (m_abs - 1)));
 
         res[0] = fac * (T(1) - z * z);
         res[1] = T(0);
@@ -254,7 +256,7 @@ struct assoc_legendre_p_initializer_n<T, assoc_legendre_norm_policy> {
     int type;
 
     void operator()(const T &res_m_abs_m, T (&res)[2]) const {
-        T fac = sqrt(T(2 * abs(m) + 3));
+        T fac = sqrt(remove_complex_t<T>(2 * abs(m) + 3));
 
         res[0] = res_m_abs_m;
         res[1] = fac * z * res_m_abs_m;
@@ -288,10 +290,11 @@ struct assoc_legendre_p_recurrence_n<T, assoc_legendre_norm_policy> {
 
     void operator()(int n, T (&res)[2]) const {
         using value_type = remove_dual_t<T>;
+        using real_type = remove_complex_t<value_type>;
         value_type fac0 =
-            -sqrt(value_type((2 * n + 1) * ((n - 1) * (n - 1) - m * m)) / value_type((2 * n - 3) * (n * n - m * m)));
+            -sqrt(real_type((2 * n + 1) * ((n - 1) * (n - 1) - m * m)) / real_type((2 * n - 3) * (n * n - m * m)));
         value_type fac1 =
-            sqrt(value_type((2 * n + 1) * (4 * (n - 1) * (n - 1) - 1)) / value_type((2 * n - 3) * (n * n - m * m)));
+            sqrt(real_type((2 * n + 1) * (4 * (n - 1) * (n - 1) - 1)) / real_type((2 * n - 3) * (n * n - m * m)));
 
         res[0] = fac0;
         res[1] = fac1 * z;
@@ -308,7 +311,7 @@ void assoc_legendre_p_pm1(NormPolicy norm, int n, int m, T z, int branch_cut, T 
         }
         // Apply normalization for m=0
         if (cxx::is_same_v<NormPolicy, assoc_legendre_norm_policy>) {
-            res *= sqrt(T(2 * n + 1) / T(2));
+            res *= sqrt(remove_complex_t<T>(2 * n + 1) / remove_complex_t<T>(2));
         }
     } else {
         res = T(0);
@@ -325,7 +328,7 @@ void assoc_legendre_p_pm1(NormPolicy norm, int n, int m, dual<T, Order> z, int b
         }
         // Apply normalization for m=0
         if (cxx::is_same_v<NormPolicy, assoc_legendre_norm_policy>) {
-            res[0] *= sqrt(T(2 * n + 1) / T(2));
+            res[0] *= sqrt(remove_complex_t<T>(2 * n + 1) / remove_complex_t<T>(2));
         }
     } else {
         res[0] = T(0);
@@ -545,7 +548,8 @@ struct sph_legendre_p_recurrence_m_abs_m {
     void operator()(int m, T (&res)[2]) const {
         int m_abs = abs(m);
 
-        T fac = sqrt(T((2 * m_abs + 1) * (2 * m_abs - 1)) / T(4 * m_abs * (m_abs - 1)));
+        T fac =
+            sqrt(remove_complex_t<T>((2 * m_abs + 1) * (2 * m_abs - 1)) / remove_complex_t<T>(4 * m_abs * (m_abs - 1)));
 
         res[0] = fac * theta_sin * theta_sin;
         res[1] = 0;
@@ -581,7 +585,7 @@ struct sph_legendre_p_initializer_n {
     sph_legendre_p_initializer_n(int m, T theta) : m(m), theta(theta), theta_cos(cos(theta)) {}
 
     void operator()(const T &res_m_abs_m, T (&res)[2]) const {
-        T fac = sqrt(T(2 * abs(m) + 3));
+        T fac = sqrt(remove_complex_t<T>(2 * abs(m) + 3));
 
         res[0] = res_m_abs_m;
         res[1] = fac * theta_cos * res_m_abs_m;
@@ -598,10 +602,11 @@ struct sph_legendre_p_recurrence_n {
 
     void operator()(int n, T (&res)[2]) const {
         using value_type = remove_dual_t<T>;
+        using real_type = remove_complex_t<value_type>;
         value_type fac0 =
-            -sqrt(value_type((2 * n + 1) * ((n - 1) * (n - 1) - m * m)) / value_type((2 * n - 3) * (n * n - m * m)));
+            -sqrt(real_type((2 * n + 1) * ((n - 1) * (n - 1) - m * m)) / real_type((2 * n - 3) * (n * n - m * m)));
         value_type fac1 =
-            sqrt(value_type((2 * n + 1) * (4 * (n - 1) * (n - 1) - 1)) / value_type((2 * n - 3) * (n * n - m * m)));
+            sqrt(real_type((2 * n + 1) * (4 * (n - 1) * (n - 1) - 1)) / real_type((2 * n - 3) * (n * n - m * m)));
 
         res[0] = fac0;
         res[1] = fac1 * theta_cos;
