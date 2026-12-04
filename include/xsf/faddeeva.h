@@ -571,8 +571,9 @@ XSF_HOST_DEVICE inline xsf::cxx::complex<double> w(xsf::cxx::complex<double> z, 
             if (x + ya > 1e7) {                                  // nu == 1, w(z) = i/sqrt(pi) / z
                 // scale to avoid overflow
                 if (x > ya) {
-                    double yax = ya / xs;
-                    double denom = ispi / (xs + yax * ya);
+                    double yax = ya / xs, sum = xs + yax * ya;
+                    // rescale if xs * (1 + yax^2) overflows
+                    double denom = xsf::cxx::isinf(sum) ? ispi / (1 + yax * yax) / xs : ispi / sum;
                     ret = xsf::cxx::complex<double>(denom * yax, denom);
                 } else if (xsf::cxx::isinf(ya))
                     return (
@@ -583,8 +584,8 @@ XSF_HOST_DEVICE inline xsf::cxx::complex<double> w(xsf::cxx::complex<double> z, 
                                                       : xsf::cxx::complex<double>(0, 0)
                     );
                 else {
-                    double xya = xs / ya;
-                    double denom = ispi / (xya * xs + ya);
+                    double xya = xs / ya, sum = xya * xs + ya;
+                    double denom = xsf::cxx::isinf(sum) ? ispi / (1 + xya * xya) / ya : ispi / sum;
                     ret = xsf::cxx::complex<double>(denom, denom * xya);
                 }
             } else { // nu == 2, w(z) = i/sqrt(pi) * z / (z*z - 0.5)
