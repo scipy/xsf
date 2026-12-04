@@ -181,12 +181,7 @@ XSF_HOST_DEVICE inline xsf::cxx::complex<double> erf(xsf::cxx::complex<double> z
     if (x == 0) // handle separately for speed & handling of y = Inf or NaN
         return xsf::cxx::complex<double>(
             x, // preserve sign of 0
-            /* handle y -> Inf limit manually, since
-               exp(y^2) -> Inf but Im[w(y)] -> 0, so
-               IEEE will give us a NaN when it should be Inf */
-            y * y > 720
-                ? (y > 0 ? xsf::cxx::numeric_limits<double>::infinity() : -xsf::cxx::numeric_limits<double>::infinity())
-                : xsf::cxx::exp(y * y) * w_im(y)
+            erfi(y)
         );
 
     double mRe_z2 = (y - x) * (x + y); // Re(-z^2), being careful of overflow
@@ -265,9 +260,19 @@ XSF_HOST_DEVICE inline xsf::cxx::complex<double> erfi(xsf::cxx::complex<double> 
 
 // erfi(x) = -i erf(ix)
 XSF_HOST_DEVICE inline double erfi(double x) {
-    return x * x > 720
-               ? (x > 0 ? xsf::cxx::numeric_limits<double>::infinity() : -xsf::cxx::numeric_limits<double>::infinity())
-               : xsf::cxx::exp(x * x) * w_im(x);
+    /* handle x -> Inf limit manually, since
+       exp(x^2) -> Inf but Im[w(x)] -> 0, so
+       IEEE will give us a NaN when it should be Inf */
+    const double x2 = x * x;
+    if (x2 > 720)
+        return x > 0 ? xsf::cxx::numeric_limits<double>::infinity() : -xsf::cxx::numeric_limits<double>::infinity();
+    if (x2 > 700) {
+        /* exp(x^2) = e * (1 + dx2) * e, with dx2 the rounding error of x2;
+           split so that it doesn't overflow before erfi(x) does */
+        const double e = xsf::cxx::exp(x2 / 2), dx2 = xsf::cxx::fma(x, x, -x2);
+        return e * (w_im(x) * (1 + dx2)) * e;
+    }
+    return xsf::cxx::exp(x2) * w_im(x);
 }
 
 // erfc(x) = 1 - erf(x)
@@ -282,15 +287,7 @@ XSF_HOST_DEVICE inline xsf::cxx::complex<double> erfc(xsf::cxx::complex<double> 
     double x = z.real(), y = z.imag();
 
     if (x == 0.)
-        return xsf::cxx::complex<double>(
-            1,
-            /* handle y -> Inf limit manually, since
-               exp(y^2) -> Inf but Im[w(y)] -> 0, so
-               IEEE will give us a NaN when it should be Inf */
-            y * y > 720
-                ? (y > 0 ? -xsf::cxx::numeric_limits<double>::infinity() : xsf::cxx::numeric_limits<double>::infinity())
-                : -xsf::cxx::exp(y * y) * w_im(y)
-        );
+        return xsf::cxx::complex<double>(1, -erfi(y));
     if (y == 0.) {
         if (x * x > 750) // underflow
             return (x >= 0 ? 0.0 : 2.0);
