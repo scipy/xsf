@@ -377,9 +377,15 @@ namespace detail {
 
         for (int k = 1; k <= n; ++k) {
             const int curr_max = k * (k + 1) / 2;
-            // Iterate backwards so res(i - k) still holds its previous-step value.
-            for (int i = curr_max; i >= 0; --i) {
-                res(i) = T(0.5) * (res(i) + (i >= k ? res(i - k) : T(0.0)));
+            // Reverse chunks of length k: chunk [lo, hi] reads only previous-step values.
+            for (int hi = curr_max; hi >= k; hi -= k) {
+                const int lo = cxx::max(hi - k + 1, k);
+                for (int i = lo; i <= hi; ++i) {
+                    res(i) = T(0.5) * (res(i) + res(i - k));
+                }
+            }
+            for (int i = 0; i < k; ++i) {
+                res(i) = T(0.5) * res(i);
             }
         }
     }
