@@ -14,6 +14,18 @@ namespace detail {
             return std::numeric_limits<double>::quiet_NaN();
         }
 
+        // Whole-number n: use the recurrence, except where the hyp1f1 series is better. For n = 1, the
+        // recurrence's -x + alpha + 1 loses accuracy near alpha = -1. For n > 0 and 0 <= n x <= 2 (alpha + 1),
+        // the series is short: its terms (https://dlmf.nist.gov/18.5.E12) are at most
+        // (n x / (alpha + 1))^k / k! times the first one, while the recurrence takes n steps.
+        if constexpr (std::is_same_v<T, double>) {
+            const bool whole_n = n >= 0 && n == std::floor(n) && n <= std::numeric_limits<int>::max();
+            const bool use_series = n == 1 || (n > 0 && x >= 0 && n * x <= 2 * (alpha + 1));
+            if (whole_n && !use_series) {
+                return eval_genlaguerre_l(static_cast<int>(n), alpha, x);
+            }
+        }
+
         const double d = binom_alpha(n, alpha);
         return d * hyp1f1(-n, alpha + 1.0, x);
     }
