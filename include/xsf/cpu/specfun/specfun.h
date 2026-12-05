@@ -683,14 +683,16 @@ namespace specfun {
             }
             nl = 0;
             la = 0;
-            if (a >= 2.0) {
+            // The recurrence in a is unstable for b < 0: sum the series at a when it converges fast
+            const bool series_neg_b = (b < 0.0) && (std::abs(z) < 1.0) && (std::abs(a * z) < 100.0);
+            if ((a >= 2.0) && !series_neg_b) {
                 nl = 1;
                 la = (int)a;
                 a -= la + 1;
             }
             ns = 0;
             for (n = 0; n < (nl + 1); n++) {
-                if (a0 >= 2.0) {
+                if (nl == 1) {
                     a += 1.0;
                 }
                 if ((std::abs(z) < 20.0 + fabs(b)) || (a < 0.0)) {
@@ -700,7 +702,8 @@ namespace specfun {
                     for (j = 1; j < 501; j++) {
                         crg = crg * (a + (j - 1)) / (j * (b + (j - 1))) * z;
                         chg += crg;
-                        if (std::abs((chg - chw) / chg) < 1e-15) {
+                        // For b < 0 the terms can grow again until b + j - 1 > 0
+                        if ((!series_neg_b || (b + (j - 1) > 0.0)) && (std::abs((chg - chw) / chg) < 1e-15)) {
                             break;
                         }
                         chw = chg;
