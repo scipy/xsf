@@ -150,6 +150,18 @@ namespace cephes {
                     }
                     return res;
                 }
+
+                if (a >= 200) {
+                    // Prefer a cancellation-resistant form away from x = a.
+                    fac = a + xsf::cephes::lanczos_g - 0.5;
+                    res = cxx::sqrt(fac / cxx::exp(1.)) / xsf::cephes::lanczos_sum_expg_scaled(a);
+                    num = x - a - xsf::cephes::lanczos_g + 0.5;
+                    res *= cxx::exp(a * xsf::cephes::log1pmx(num / fac) + x * (0.5 - xsf::cephes::lanczos_g) / fac);
+                    if (res != 0.0 && cxx::isfinite(res)) {
+                        return res;
+                    }
+                }
+
                 ax = a * cxx::log(x) - x - xsf::cephes::lgam(a);
                 // ax < log(sqrt(a)) - a / 16 here (DLMF 5.6.1), but a * log(x) can overflow for huge a
                 if (ax < -MAXLOG || a >= cxx::numeric_limits<double>::max() / MAXLOG) {
