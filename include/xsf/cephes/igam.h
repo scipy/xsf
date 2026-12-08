@@ -141,6 +141,7 @@ namespace cephes {
         XSF_HOST_DEVICE inline double igam_fac(double a, double x) {
             double ax, fac, res, num;
 
+            // for a >= 200 and x >= a/2, the log1pmx form below is more accurate
             if (cxx::abs(a - x) > 0.4 * cxx::abs(a) && !(a >= 200 && x >= 0.5 * a)) {
                 if (a < MACHEP) {
                     // exp(-lgam(a)) loses precision here; 1/Gamma(a) ~ a (DLMF 5.7.1)
@@ -150,7 +151,6 @@ namespace cephes {
                     }
                     return res;
                 }
-
                 ax = a * cxx::log(x) - x - xsf::cephes::lgam(a);
                 // ax < log(sqrt(a)) - a / 16 here (DLMF 5.6.1), but a * log(x) can overflow for huge a
                 if (ax < -MAXLOG || a >= cxx::numeric_limits<double>::max() / MAXLOG) {
