@@ -141,7 +141,7 @@ namespace cephes {
         XSF_HOST_DEVICE inline double igam_fac(double a, double x) {
             double ax, fac, res, num;
 
-            if (cxx::abs(a - x) > 0.4 * cxx::abs(a)) {
+            if (cxx::abs(a - x) > 0.4 * cxx::abs(a) && !(a >= 200 && x >= 0.5 * a)) {
                 if (a < MACHEP) {
                     // exp(-lgam(a)) loses precision here; 1/Gamma(a) ~ a (DLMF 5.7.1)
                     res = cxx::exp(a * cxx::log(x) - x) * xsf::cephes::rgamma(a);
@@ -149,17 +149,6 @@ namespace cephes {
                         set_error("igam", SF_ERROR_UNDERFLOW, NULL);
                     }
                     return res;
-                }
-
-                if (a >= 200 && x >= 0.5 * a) {
-                    // Prefer a cancellation-resistant form away from x = a.
-                    fac = a + xsf::cephes::lanczos_g - 0.5;
-                    res = cxx::sqrt(fac / cxx::exp(1.)) / xsf::cephes::lanczos_sum_expg_scaled(a);
-                    num = x - a - xsf::cephes::lanczos_g + 0.5;
-                    res *= cxx::exp(a * xsf::cephes::log1pmx(num / fac) + x * (0.5 - xsf::cephes::lanczos_g) / fac);
-                    if (res != 0.0 && cxx::isfinite(res)) {
-                        return res;
-                    }
                 }
 
                 ax = a * cxx::log(x) - x - xsf::cephes::lgam(a);
