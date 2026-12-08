@@ -151,7 +151,7 @@ namespace cephes {
                     return res;
                 }
 
-                if (a >= 200) {
+                if (a >= 200 && x >= 0.5 * a) {
                     // Prefer a cancellation-resistant form away from x = a.
                     fac = a + xsf::cephes::lanczos_g - 0.5;
                     res = cxx::sqrt(fac / cxx::exp(1.)) / xsf::cephes::lanczos_sum_expg_scaled(a);
