@@ -215,7 +215,10 @@ namespace cephes {
             /* Reduce the argument to sine */
             x_shift = cxx::fmod(x, 4.);
             small_term = -SQRT2OPI * sin(0.5 * M_PI * x_shift);
-            small_term *= xsf::cephes::lanczos_sum_expg_scaled(x + 1) * xsf::cephes::zeta(x + 1, 1);
+            /* Correct zeta(x1) for the rounding of x1 = x + 1 near its pole (x < 1): 1/x - 1/(x1 - 1) */
+            double x1 = x + 1;
+            double pole_correction = (x < 1) ? ((x1 - 1) - x) / (x * (x1 - 1)) : 0.0;
+            small_term *= xsf::cephes::lanczos_sum_expg_scaled(x1) * (xsf::cephes::zeta(x1, 1) + pole_correction);
 
             /* Group large terms together to prevent overflow */
             base = (x + xsf::cephes::lanczos_g + 0.5) / (2 * M_PI * M_E);
