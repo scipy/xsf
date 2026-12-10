@@ -670,9 +670,28 @@ namespace specfun {
             m = (int)(-a);
             cr = 1.0;
             chg = 1.0;
+            double mass = 1.0;
             for (k = 1; k < (m + 1); k++) {
                 cr = cr * (a + (k - 1)) / static_cast<double>(k) / (b + (k - 1)) * z;
                 chg += cr;
+                mass += std::abs(cr);
+            }
+            // If the sum cancels (or is NaN) and b > 0, also use the recurrence in a (DLMF 13.3.1) on the
+            // difference cr = M(-k-1) - M(-k), so a small z is not lost and no product overflows early.
+            // Keep the series if the recurrence values are larger than its terms, as near a zero of M.
+            if (b > 0.0 && !(mass <= 1e3 * std::abs(chg))) {
+                std::complex<double> chs = chg;
+                double rmass = 1.0;
+                cr = 0.0;
+                chg = 1.0;
+                for (k = 0; k < m; k++) {
+                    cr = (k / (k + b)) * cr - (z / (k + b)) * chg;
+                    chg += cr;
+                    rmass += std::abs(chg);
+                }
+                if (rmass > mass) {
+                    chg = chs;
+                }
             }
         } else {
             x0 = z.real();
