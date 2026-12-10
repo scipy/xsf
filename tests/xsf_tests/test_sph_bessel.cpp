@@ -405,11 +405,12 @@ TEST_CASE("spherical_j and spherical_i tiny complex input", "[spherical_bessel][
     REQUIRE(rel_err_j <= 1e-15);
     REQUIRE(rel_err_i <= 1e-15);
 
-    // At the cutoff, the _jac recurrence must not mix the leading term with an underflowed order n - 1
+    // At the cutoff, the _jac recurrence must not mix the leading term with an underflowed order n - 1 (giving
+    // the wrong sign); whether the leading-term branch is taken here depends on the rounding of abs(z)
     const C z37{0x1.71564dd7a0126p-24, 0x1.0638d1c71bd76p-25};
     CAPTURE(xsf::sph_bessel_j_jac(37, z37), xsf::sph_bessel_i_jac(37, z37));
-    REQUIRE(std::real(xsf::sph_bessel_j_jac(37, z37)) > 0);
-    REQUIRE(std::real(xsf::sph_bessel_i_jac(37, z37)) > 0);
+    REQUIRE(std::real(xsf::sph_bessel_j_jac(37, z37)) >= 0);
+    REQUIRE(std::real(xsf::sph_bessel_i_jac(37, z37)) >= 0);
 }
 
 TEST_CASE("spherical_y_jac overflow", "[spherical_bessel][xsf_tests]") {
