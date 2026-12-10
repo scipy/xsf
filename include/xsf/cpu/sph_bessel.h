@@ -143,6 +143,13 @@ std::complex<T> sph_bessel_j(long n, std::complex<T> z) {
         return 0;
     }
 
+    // Leading term, as in the real overload. The _jac branch uses the same test, so its DLMF 10.51 recurrence
+    // never mixes this with an underflowed order n - 1. The order cap bounds the product loop.
+    if (n < 1000 &&
+        std::abs(z) < std::sqrt((static_cast<T>(n) + static_cast<T>(0.5)) * std::numeric_limits<T>::epsilon())) {
+        return detail::sph_bessel_tiny(n, z);
+    }
+
     // For purely real negative z, the principal-branch product
     // sqrt(M_PI_2/z) * J_{n+1/2}(z) introduces a spurious sign relative
     // to the (entire) function j_n. Use the reflection identity
@@ -171,7 +178,7 @@ T sph_bessel_j_jac(long n, T z) {
     // |z| < 1 keeps the product from overflowing for huge n, as in sph_bessel_j.
     using R = remove_complex_t<T>;
     if (std::abs(z) < 1 &&
-        std::norm(z) < (static_cast<R>(n) + static_cast<R>(0.5)) * std::numeric_limits<R>::epsilon()) {
+        std::abs(z) < std::sqrt((static_cast<R>(n) + static_cast<R>(0.5)) * std::numeric_limits<R>::epsilon())) {
         return static_cast<R>(n) / (2 * static_cast<R>(n) + 1) * detail::sph_bessel_tiny(n - 1, z);
     }
 
@@ -365,6 +372,13 @@ std::complex<T> sph_bessel_i(long n, std::complex<T> z) {
         return std::numeric_limits<T>::quiet_NaN();
     }
 
+    // Leading term, as in the real overload. The _jac branch uses the same test, so its DLMF 10.51 recurrence
+    // never mixes this with an underflowed order n - 1. The order cap bounds the product loop.
+    if (n < 1000 &&
+        std::abs(z) < std::sqrt((static_cast<T>(n) + static_cast<T>(0.5)) * std::numeric_limits<T>::epsilon())) {
+        return detail::sph_bessel_tiny(n, z);
+    }
+
     // i_n(-z) = (-1)^n * i_n(z); see sph_bessel_j note above.
     if (std::imag(z) == 0 && std::real(z) < 0) {
         std::complex<T> r = sph_bessel_i(n, std::complex<T>{-std::real(z), static_cast<T>(0)});
@@ -385,7 +399,7 @@ T sph_bessel_i_jac(long n, T z) {
     // |z| < 1 keeps the product from overflowing for huge n, as in sph_bessel_j.
     using R = remove_complex_t<T>;
     if (std::abs(z) < 1 &&
-        std::norm(z) < (static_cast<R>(n) + static_cast<R>(0.5)) * std::numeric_limits<R>::epsilon()) {
+        std::abs(z) < std::sqrt((static_cast<R>(n) + static_cast<R>(0.5)) * std::numeric_limits<R>::epsilon())) {
         return static_cast<R>(n) / (2 * static_cast<R>(n) + 1) * detail::sph_bessel_tiny(n - 1, z);
     }
 
