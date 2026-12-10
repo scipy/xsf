@@ -6092,6 +6092,11 @@ namespace specfun {
                         }
                     }
                 }
+                // For tiny c, cv is d[k - 1] up to an O(c^4) term below rounding
+                // (DLMF 30.3.8, 30.3.9), but the bisection above stops at a relative 1e-14.
+                if (cs * cs < cxx::numeric_limits<T>::epsilon() * fabs(d[k - 1])) {
+                    x1 = d[k - 1];
+                }
                 cv0[k - 1] = x1;
                 int index = 0;
                 if (l == 0)
