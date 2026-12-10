@@ -168,7 +168,7 @@ void prolate_radial1_nocv(T m, T n, T c, T x, T &r1f, T &r1d) {
     T r2f = 0.0, r2d = 0.0, cv = 0.0, *eg;
     int int_m, int_n;
 
-    if ((x <= 1.0) || (m < 0) || (n < m) || (m != floor(m)) || (n != floor(n)) || ((n - m) > 198)) {
+    if (((x <= 1.0) && (m != 0)) || (m < 0) || (n < m) || (m != floor(m)) || (n != floor(n)) || ((n - m) > 198)) {
         set_error("pro_rad1", SF_ERROR_DOMAIN, NULL);
         r1d = std::numeric_limits<T>::quiet_NaN();
         r1f = std::numeric_limits<T>::quiet_NaN();
@@ -240,7 +240,7 @@ void prolate_radial1(T m, T n, T c, T cv, T x, T &r1f, T &r1d) {
     T r2f = 0.0, r2d = 0.0;
     int int_m, int_n;
 
-    if ((x <= 1.0) || (m < 0) || (n < m) || (m != floor(m)) || (n != floor(n))) {
+    if (((x <= 1.0) && (m != 0)) || (m < 0) || (n < m) || (m != floor(m)) || (n != floor(n))) {
         set_error("pro_rad1_cv", SF_ERROR_DOMAIN, NULL);
         r1f = std::numeric_limits<T>::quiet_NaN();
         r1d = std::numeric_limits<T>::quiet_NaN();
