@@ -214,3 +214,45 @@ TEST_CASE(
         CHECK(err <= rtol);
     }
 }
+
+TEST_CASE("amos keeps tiny complex values", "[bessel][xsf_tests]") {
+    // Regression test: uchk flagged the first three as underflow (returning 0) although they are
+    // normal; the last case guards against introducing a new zero
+    // from mpmath import mp, mpc, besseli, besselj, besselk
+    // mp.dps = 50
+    // print(besseli(200, mpc(3.83, 2.38)), besselj(2006, mpc(450, 900)))
+    // z = mpc(100.6, 705.3); print(2 * besselk(120, -mp.j * z) / (mp.pi * mp.j))  # hankel1(120, z)
+    // print(besseli(350, mpc(5.683301067233665, 34.69357901657478)))
+    using std::complex;
+    SET_FP_FORMAT()
+    const double rtol = 1e-12;
+    {
+        const complex<double> z{3.83, 2.38}, ref{-1.5666711721754822e-305, -5.043864705692873e-305};
+        const complex<double> w = xsf::cyl_bessel_i(200.0, z);
+        const double err = xsf::extended_relative_error(w, ref);
+        CAPTURE(z, w, ref, err);
+        CHECK(err <= rtol);
+    }
+    {
+        const complex<double> z{450.0, 900.0}, ref{2.7455083329527396e-303, -9.863034297188041e-306};
+        const complex<double> w = xsf::cyl_bessel_j(2006.0, z);
+        const double err = xsf::extended_relative_error(w, ref);
+        CAPTURE(z, w, ref, err);
+        CHECK(err <= rtol);
+    }
+    {
+        const complex<double> z{100.6, 705.3}, ref{3.1644587632059805e-304, -4.923011588057677e-306};
+        const complex<double> w = xsf::cyl_hankel_1(120.0, z);
+        const double err = xsf::extended_relative_error(w, ref);
+        CAPTURE(z, w, ref, err);
+        CHECK(err <= rtol);
+    }
+    {
+        const complex<double> z{5.683301067233665, 34.69357901657478},
+            ref{-1.9258712801426027e-305, 1.3755184296656041e-319};
+        const complex<double> w = xsf::cyl_bessel_i(350.0, z);
+        const double err = xsf::extended_relative_error(w, ref);
+        CAPTURE(z, w, ref, err);
+        CHECK(err <= rtol);
+    }
+}
