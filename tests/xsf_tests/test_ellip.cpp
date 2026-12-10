@@ -45,3 +45,9 @@ TEST_CASE("ellipkinc and ellipeinc AGM phase near odd multiple of pi/2", "[ellip
     CAPTURE(oute, erre, rtol);
     REQUIRE(erre <= rtol);
 }
+
+TEST_CASE("ellipkinc m = 1 sign", "[ellipkinc][xsf_tests]") {
+    // F(phi, m) is odd in phi, so for m = 1 it diverges to -inf for phi <= -pi/2 (DLMF 19.2.4).
+    SET_FP_FORMAT()
+    REQUIRE(xsf::ellipkinc(-2.0, 1.0) == -std::numeric_limits<double>::infinity());
+}

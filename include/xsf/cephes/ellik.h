@@ -179,7 +179,8 @@ namespace cephes {
         if (a == 0.0) {
             if (cxx::abs(phi) >= (double)M_PI_2) {
                 set_error("ellik", SF_ERROR_SINGULAR, NULL);
-                return (cxx::numeric_limits<double>::infinity());
+                /* F(phi, m) is odd in phi, DLMF 19.2.4 */
+                return cxx::copysign(cxx::numeric_limits<double>::infinity(), phi);
             }
             /* DLMF 19.6.8, and 4.23.42 */
             return cxx::asinh(cxx::tan(phi));
