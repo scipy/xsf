@@ -746,6 +746,24 @@ TEST_CASE("eval_genlaguerre alpha near -1", "[eval_genlaguerre][xsf_tests]") {
     REQUIRE(xsf::extended_relative_error(out_double, desired) <= rtol);
 }
 
+TEST_CASE("eval_genlaguerre whole-number double degree", "[eval_genlaguerre][xsf_tests]") {
+    // Regression test for scipy/scipy#13800: hyp1f1 lost accuracy for large n and x.
+    // import mpmath as mp
+    // mp.mp.dps = 50
+    // for n, alpha, x in [(100, 100, 100), (30, 0, 50), (0, 0, 1e301)]:
+    //     print(repr(float(mp.laguerre(n, alpha, x))))
+    SET_FP_FORMAT()
+    auto [n, alpha, x, desired] = GENERATE(
+        std::make_tuple(100.0, 100.0, 100.0, 5.1146476014858985e+28),
+        std::make_tuple(30.0, 0.0, 50.0, -5851893821.779312), std::make_tuple(0.0, 0.0, 1e301, 1.0)
+    );
+
+    const double out = xsf::eval_genlaguerre(n, alpha, x);
+    const double rtol = 1e-12;
+    CAPTURE(n, alpha, x, out, desired, rtol);
+    REQUIRE(xsf::extended_relative_error(out, desired) <= rtol);
+}
+
 TEST_CASE("eval_gegenbauer matches constructed polynomials", "[eval_gegenbauer][xsf_tests]") {
     // https://github.com/scipy/scipy/blob/v1.18.0/scipy/special/tests/test_orthogonal_eval.py#L87-L90
     check_poly(
