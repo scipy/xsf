@@ -163,6 +163,12 @@ namespace cephes {
             1.37480673554219441465E-6, 5.79912514929147598821E-9,
         };
 
+        // (2/3) (-x)^(3/2) in double-double for x < 0, with sqrt(-x) = t + (-x - t^2) / (2 t)
+        XSF_HOST_DEVICE inline double_double airy_zeta(double x) {
+            double t = cxx::sqrt(-x), e, tt = two_prod(t, t, &e);
+            return double_double(t, ((-x - tt) - e) / (2.0 * t)) * (-x) * (double_double(2.0) / 3.0);
+        }
+
     } // namespace detail
 
     XSF_HOST_DEVICE inline int airy(double x, double *ai, double *aip, double *bi, double *bip) {
@@ -182,11 +188,8 @@ namespace cephes {
             domflg = 15;
             t = cxx::sqrt(-x);
             zeta = -2.0 * x * t / 3.0;
-            // theta = zeta + pi/4 in double-double, with sqrt(-x) = t + (-x - t^2) / (2 t)
-            double e, tt = detail::two_prod(t, t, &e);
-            detail::double_double th =
-                detail::double_double(t, ((-x - tt) - e) / (2.0 * t)) * (-x) * (detail::double_double(2.0) / 3.0) +
-                0.25 * M_PI;
+            // theta = zeta + pi/4 in double-double
+            detail::double_double th = detail::airy_zeta(x) + 0.25 * M_PI;
             f = cxx::sin(th.hi) * cxx::cos(th.lo) + cxx::cos(th.hi) * cxx::sin(th.lo);
             g = cxx::cos(th.hi) * cxx::cos(th.lo) - cxx::sin(th.hi) * cxx::sin(th.lo);
             t = cxx::sqrt(t);
