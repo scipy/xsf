@@ -676,11 +676,9 @@ namespace specfun {
                 chg += cr;
                 mass += std::abs(cr);
             }
-            // If the terms are much larger than the sum (estimated cancellation) or the sum is NaN, and b > 0,
-            // also use the recurrence in a (DLMF 13.3.1). It updates the difference cr = M(-k-1) - M(-k), so a
-            // small z is not rounded away and the products cannot overflow before the division. As a heuristic
-            // (near a zero of M the series is more accurate), restore the series result only if the sum of the
-            // magnitudes of the recurrence values is larger than that of the series terms
+            // If the sum cancels (or is NaN) and b > 0, also use the recurrence in a (DLMF 13.3.1) on the
+            // difference cr = M(-k-1) - M(-k), so a small z is not lost and no product overflows early. Keep the series
+            // if the recurrence values are larger than its terms, as near a zero of M.
             if (b > 0.0 && !(mass <= 1e3 * std::abs(chg))) {
                 std::complex<double> chs = chg;
                 double rmass = 1.0;
