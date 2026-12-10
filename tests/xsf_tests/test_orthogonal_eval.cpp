@@ -395,6 +395,30 @@ TEST_CASE("eval_jacobi recurrence overload", "[eval_jacobi][xsf_tests]") {
     );
 }
 
+TEST_CASE("eval_jacobi endpoints for negative integer alpha", "[eval_jacobi][xsf_tests]") {
+    // Regression test: nan at x = 1 and x = -1 for a negative integer alpha
+    // import mpmath as mp
+    // mp.mp.dps = 50
+    // for n, alpha, beta, x in [(3, -2, 0.5, -1), (1, -2, -1, 1), (3, -5, 0.5, 1), (2, -2, 0.5, 1),
+    //                          (3, -2, -0.9999999999999999, -1)]:
+    //     print(n, alpha, beta, x, repr(float(mp.jacobi(n, alpha, beta, x))))
+    SET_FP_FORMAT()
+    using test_case = std::tuple<int, double, double, double, double>;
+    auto [n, alpha, beta, x, desired] = GENERATE(
+        test_case{3, -2.0, 0.5, -1.0, -2.1875}, test_case{1, -2.0, -1.0, 1.0, -1.0}, test_case{3, -5.0, 0.5, 1.0, -4.0},
+        test_case{2, -2.0, 0.5, 1.0, 0.0}, test_case{3, -2.0, -0.9999999999999999, -1.0, -3.700743415417189e-17}
+    );
+
+    const double out_int = xsf::eval_jacobi(n, alpha, beta, x);
+    const double out_double = xsf::eval_jacobi(static_cast<double>(n), alpha, beta, x);
+    const std::complex<double> out_complex =
+        xsf::eval_jacobi(static_cast<double>(n), alpha, beta, std::complex<double>(x));
+    CAPTURE(n, alpha, beta, x, out_int, out_double, out_complex, desired);
+    REQUIRE(xsf::extended_relative_error(out_int, desired) <= 1e-15);
+    REQUIRE(xsf::extended_relative_error(out_double, desired) <= 1e-15);
+    REQUIRE(xsf::extended_relative_error(out_complex, std::complex<double>(desired)) <= 1e-15);
+}
+
 TEST_CASE("eval_sh_jacobi recurrence overload", "[eval_sh_jacobi][xsf_tests]") {
     // https://github.com/scipy/scipy/blob/a125578782dd3213fb57fda0f4b97c70dd054b1d/scipy/special/tests/test_orthogonal_eval.py#L190-L192
     check_recurrence(
