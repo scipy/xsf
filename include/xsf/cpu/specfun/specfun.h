@@ -677,8 +677,8 @@ namespace specfun {
                 mass += std::abs(cr);
             }
             // If the sum cancels (or is NaN) and b > 0, also use the recurrence in a (DLMF 13.3.1) on the
-            // difference cr = M(-k-1) - M(-k), so a small z is not lost and no product overflows early. Keep the series
-            // if the recurrence values are larger than its terms, as near a zero of M.
+            // difference cr = M(-k-1) - M(-k), so a small z is not lost and no product overflows early.
+            // Keep the series if the recurrence values are larger than its terms, as near a zero of M.
             if (b > 0.0 && !(mass <= 1e3 * std::abs(chg))) {
                 std::complex<double> chs = chg;
                 double rmass = 1.0;
