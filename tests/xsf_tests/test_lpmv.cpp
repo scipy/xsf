@@ -27,3 +27,29 @@ TEST_CASE("lpmv endpoint x=-1 gives signed infinity for m=0 gh-82", "[lpmv][xsf_
         REQUIRE(!std::signbit(w)); // positive infinity
     }
 }
+
+TEST_CASE("lpmv negative order, large degree", "[lpmv][xsf_tests]") {
+    // Regression test: Gamma(v + |m| + 1) overflowed in DLMF 14.9.3, giving nan.
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    for m, v, x in [(-3, 500.0, 0.3), (-5, 300.25, 0.7)]:
+        print(f"lpmv({x!r}, {m}, {v}) = {float(mpmath.legenp(v, m, mpmath.mpf(x), type=2))!r}")
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<double, int, double, double>;
+    auto [x, m, v, desired] = GENERATE(
+        test_case{0.3, -3, 500.0, 2.888494441055426e-10}, test_case{0.7, -5, 300.25, -6.3274797484635586e-15}
+    );
+
+    const double out = xsf::specfun::lpmv(x, m, v);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 5e-14;
+    CAPTURE(x, m, v, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
