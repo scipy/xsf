@@ -43,9 +43,8 @@ TEST_CASE("lpmv negative order, large degree", "[lpmv][xsf_tests]") {
     */
     SET_FP_FORMAT()
     using test_case = std::tuple<double, int, double, double>;
-    auto [x, m, v, desired] = GENERATE(
-        test_case{0.3, -3, 500.0, 2.888494441055426e-10}, test_case{0.7, -5, 300.25, -6.3274797484635586e-15}
-    );
+    auto [x, m, v, desired] =
+        GENERATE(test_case{0.3, -3, 500.0, 2.888494441055426e-10}, test_case{0.7, -5, 300.25, -6.3274797484635586e-15});
 
     const double out = xsf::specfun::lpmv(x, m, v);
     const double error = xsf::extended_relative_error(out, desired);
