@@ -4293,7 +4293,15 @@ namespace specfun {
             // DLMF 14.9.3
             g1 = gamma2(vx - mx + 1);
             g2 = gamma2(vx + mx + 1);
-            pmv = pmv * g1 / g2 * pow(-1, mx);
+            if (std::isfinite(g2) && std::isfinite(pmv * g1)) {
+                pmv = pmv * g1 / g2 * pow(-1, mx);
+            } else {
+                // g1 / g2 is the reciprocal of the product of vx + j for j = 1 - mx, ..., mx
+                for (j = 1 - mx; j <= mx; j++) {
+                    pmv /= vx + j;
+                }
+                pmv *= pow(-1, mx);
+            }
         }
         return pmv;
     }
