@@ -148,6 +148,13 @@ TEST_CASE("wilcoxon_sf edge cases", "[wilcoxon_sf]") {
     REQUIRE(std::isnan(xsf::wilcoxon_sf(std::numeric_limits<double>::quiet_NaN(), cdf_span)));
 }
 
+TEST_CASE("wilcoxon_sf upper tail", "[wilcoxon_sf]") {
+    // Only the all-positive ranking reaches T = n(n + 1)/2, so P(T >= n(n + 1)/2) = 2^-n.
+    std::vector<double> cdf_table = wilcoxon_cdf_table(101);
+    std::mdspan cdf_span(cdf_table.data(), cdf_table.size());
+    REQUIRE(xsf::wilcoxon_sf(5151.0, cdf_span) == std::ldexp(1.0, -101));
+}
+
 TEST_CASE("wilcoxon_pmf_all exact small cases", "[wilcoxon_pmf]") {
     REQUIRE(wilcoxon_pmf_table(0) == std::vector<double>{1.0});
     REQUIRE(wilcoxon_pmf_table(1) == std::vector<double>{0.5, 0.5});
