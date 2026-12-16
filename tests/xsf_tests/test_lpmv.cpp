@@ -27,3 +27,22 @@ TEST_CASE("lpmv endpoint x=-1 gives signed infinity for m=0 gh-82", "[lpmv][xsf_
         REQUIRE(!std::signbit(w)); // positive infinity
     }
 }
+
+TEST_CASE("lpmv non-integer degree with large order near x = -0.35", "[lpmv][xsf_tests]") {
+    // Regression test: the series for x >= -0.35 was capped at 100 terms, too few for m >= 5.
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    for m, v, x in [(10, 0.3, -0.35), (30, -1.3, -0.35), (20, 40.7, -0.3)]:
+        print(f"lpmv({x!r}, {m}, {v}) = {float(mpmath.legenp(v, m, x, type=2))!r}")
+    */
+    const double rtol = 1e-13;
+    REQUIRE(xsf::extended_relative_error(xsf::specfun::lpmv(-0.35, 10, 0.3), -3660700.2257050737) <= rtol);
+    REQUIRE(xsf::extended_relative_error(xsf::specfun::lpmv(-0.35, 30, -1.3), -1.3198650374603321e+35) <= rtol);
+    REQUIRE(xsf::extended_relative_error(xsf::specfun::lpmv(-0.3, 20, 40.7), 9.981574017765641e+30) <= rtol);
+}

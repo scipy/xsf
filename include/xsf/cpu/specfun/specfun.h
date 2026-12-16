@@ -4356,7 +4356,7 @@ namespace specfun {
                 // DLMF 14.3.4, 15.2.1
                 pmv = 1.0;
                 r = 1.0;
-                for (k = 1; k <= 100; k++) {
+                for (k = 1; k <= 1000; k++) {
                     r = 0.5 * r * (-v + m + k - 1.0) * (v + m + k) / (k * (m + k)) * (1.0 - x);
                     pmv += r;
                     if (k > 12 && fabs(r / pmv) < eps) {
