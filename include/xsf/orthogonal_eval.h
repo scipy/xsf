@@ -189,25 +189,21 @@ namespace detail {
 
         double d = x - 1.0;
         double p = x;
-        // u = prod_{k < n} k / (k + 2 alpha) = 2 alpha / (n binom(n + 2 alpha - 1, n)); rounding n + 2 alpha - 1 for
-        // binom would lose the digits of a small 2 alpha or 2 alpha + 1
-        double u = 1.0;
+        double u = 1.0; // prod_{k < n} k / (k + 2 alpha) = 2 alpha / (n binom(n + 2 alpha - 1, n))
         for (Int kk = 0; kk < n - 1; ++kk) {
             const double k = kk + 1.0;
-            const double t = k / (k + 2.0 * alpha);
-            d = (2.0 * (k + alpha) / (k + 2.0 * alpha)) * (x - 1.0) * p + t * d;
+            d = (2.0 * (k + alpha) / (k + 2.0 * alpha)) * (x - 1.0) * p + (k / (k + 2.0 * alpha)) * d;
             p = d + p;
             if (alpha > -1.0) {
-                u *= t;
+                u *= k / (k + 2.0 * alpha);
             }
         }
 
-        if (alpha <= -1.0 || cxx::abs(u) < cxx::numeric_limits<double>::min()) {
-            // For alpha <= -1, u can pass through zero, underflow or overflow; for alpha > 0, u
-            // underflows once binom(n + 2 alpha - 1, n) is near or beyond overflow
-            return sign * binom(n + 2.0 * alpha - 1.0, n) * p;
+        if (alpha > -1.0 && cxx::abs(u) >= cxx::numeric_limits<double>::min()) {
+            // rounding n + 2 alpha - 1 in binom would lose the digits of a small 2 alpha or 2 alpha + 1
+            return sign * 2.0 * alpha * (p / (n * u));
         }
-        return sign * 2.0 * alpha * (p / (n * u));
+        return sign * binom(n + 2.0 * alpha - 1.0, n) * p;
     }
 
     template <typename T>
