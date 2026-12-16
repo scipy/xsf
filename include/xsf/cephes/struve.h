@@ -329,7 +329,9 @@ namespace cephes {
                     return cxx::numeric_limits<double>::quiet_NaN();
                 }
             } else if (z == 0) {
-                if (v < -1) {
+                // At orders -n - 1/2, H and L reduce to J and I of order n + 1/2
+                // (DLMF 11.4.3-4), which vanish at 0.
+                if (v < -1 && (cxx::isinf(v) || cxx::fmod(v, 1.0) != -0.5)) {
                     return xsf::cephes::gammasgn(v + 1.5) * cxx::numeric_limits<double>::infinity();
                 } else if (v == -1) {
                     return 2 / cxx::sqrt(M_PI) * xsf::cephes::rgamma(0.5);
