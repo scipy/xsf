@@ -938,12 +938,13 @@ namespace cephes {
             dxold = b - a;
             dx = dxold;
             do {
-                double dfdx, x0 = x, deltax, df;
+                double dfdx, x0 = x, deltax, df, ratio;
                 XSF_ASSERT(x < 1);
                 XSF_ASSERT(x > 0);
                 {
                     ThreeProbs probs = _smirnov(n, x0);
                     df = ((pcdf < 0.5) ? (pcdf - probs.cdf) : (probs.sf - psf));
+                    ratio = ((pcdf < 0.5) ? (probs.cdf / pcdf) : (probs.sf / psf));
                     dfdx = -probs.pdf;
                 }
                 if (df == 0) {
@@ -966,6 +967,11 @@ namespace cephes {
                     deltax = x0 - x;
                 } else {
                     deltax = df / dfdx;
+                    /* While the probability is off by more than a factor of 2, take the Newton
+                     * step for its log; far in the tail, the plain step leaves the bracket and bisects. */
+                    if ((ratio < 0.5 || ratio > 2) && cxx::fmin(psf, pcdf) >= cxx::numeric_limits<double>::min()) {
+                        deltax *= ratio * cxx::log(ratio) / (ratio - 1);
+                    }
                     x = x0 - deltax;
                 }
                 /*
