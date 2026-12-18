@@ -1320,6 +1320,11 @@ namespace detail {
                 g = t;
             }
             sum = mu * f + (c1 + k) / (c0 + k + 1.0) * sum;
+            if (std::abs(f) > 1e150) { // rescale by a power of 2, so that f * f can't overflow
+                f *= 0x1p-500;
+                g *= 0x1p-500;
+                sum *= 0x1p-500;
+            }
         }
         return sum * (cephes::jv(nu + 1.0, b) * f + cephes::jv(nu + 2.0, b) * g) / (f * f + g * g) / b / c0;
     }
@@ -1336,10 +1341,10 @@ inline double besselpoly(double a, double lambda, double nu) {
     // - a >= 1.5 and n < a^2 - 1: otherwise the power series terms grow to at most ~e^3, or decrease from the start.
     // - n > -1: all orders n + 2k + 1 are positive, where Miller's backward recurrence gives J.
     // - lambda >= -1: then c0 > -1/2 and |c1 + k| <= c0 + k + 1, so the coefficients don't grow.
-    // - a < 500: the recurrence isn't rescaled, and f * f overflows from about a = 800.
+    // - a < 1e4: the orders up to a^2 must fit in an int for msta2, and the cost grows like a.
     // For lambda + n + 1 <= 0 the integral diverges, but the Neumann series (like the power series) still
     // converges, since J_(n+2k+1)(2a) decays rapidly in k, to the same analytic continuation in lambda.
-    if (a >= 1.5 && a < 500.0 && n > -1.0 && n < a * a - 1.0 && lambda >= -1.0 && std::isfinite(lambda)) {
+    if (a >= 1.5 && a < 1e4 && n > -1.0 && n < a * a - 1.0 && lambda >= -1.0 && std::isfinite(lambda)) {
         double s = detail::besselpoly_neumann(a, lambda, n);
         return (n != nu && std::fmod(n, 2.0) == 1.0) ? -s : s;
     }
