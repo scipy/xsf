@@ -102,7 +102,7 @@ namespace detail {
 } // namespace detail
 
 XSF_HOST_DEVICE inline cxx::complex<double> wrightomega(cxx::complex<double> z) {
-    constexpr cxx::complex<double> I(0.0, 1.0);
+    const cxx::complex<double> I(0.0, 1.0);
     double pi = M_PI, s = 1.0;
     double x, y, ympi, yppi, near;
     cxx::complex<double> e, r, pz, wp1, t, fac, w;
