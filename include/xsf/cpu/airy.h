@@ -25,9 +25,9 @@ namespace detail {
         T fx, gx, r, su1, su2, su3, su4, su5, su6, xp6, xe, xr1, xr2;
 
         const T pi = 3.141592653589793;
-        const T c1 = 0.355028053887817;
-        const T c2 = 0.258819403792807;
-        const T sr3 = 1.732050807568877;
+        const T c1 = 0.35502805388781723926;
+        const T c2 = 0.258819403792806798405;
+        const T sr3 = 1.7320508075688772935;
         const T q0 = 1.0 / 3.0;
         const T q1 = 2.0 / 3.0;
         const T q2 = 1.4142135623730951;
