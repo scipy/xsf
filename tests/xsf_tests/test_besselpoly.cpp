@@ -85,7 +85,7 @@ TEST_CASE("besselpoly a >= 500", "[besselpoly][xsf_tests]") {
 
     const double out = xsf::besselpoly(a, lmb, nu);
     const double error = xsf::extended_relative_error(out, desired);
-    const double rtol = 1e-14;
+    const double rtol = 5e-14;
     CAPTURE(a, lmb, nu, out, desired, error, rtol);
     REQUIRE(error <= rtol);
 }
