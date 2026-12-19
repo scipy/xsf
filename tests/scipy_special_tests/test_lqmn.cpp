@@ -92,6 +92,27 @@ TEST_CASE("lqmn TestLegendreFunctions.test_lqmn_gt1", "[lqmn][real][smoketest]")
     }
 }
 
+TEST_CASE("lqmn real -1.1 <= x <= -1.0001", "[lqmn][real]") {
+    // Regression test: the backward recurrence depth took log(x - 1) of a negative number
+    constexpr int m = 2;
+    constexpr int n = 1;
+    double lqmnf0_data[(m + 1) * (n + 1)], lqmnf1_data[(m + 1) * (n + 1)];
+    auto lqmnf0 = std::mdspan(lqmnf0_data, m + 1, n + 1);
+    auto lqmnf1 = std::mdspan(lqmnf1_data, m + 1, n + 1);
+
+    for (double x : {-1.05, -1.00012}) {
+        xsf::lqmn(x, lqmnf0, lqmnf1);
+        double d = (x - 1.0) * (x + 1.0);
+        double expected = 2.0 / d;              // Q_1^2(x) for abs(x) > 1
+        double expected_d = -4.0 * x / (d * d); // its derivative, odd in x
+        auto error = xsf::extended_relative_error(lqmnf0(m, n), expected);
+        auto error_d = xsf::extended_relative_error(lqmnf1(m, n), expected_d);
+        CAPTURE(x, lqmnf0(m, n), expected, error, lqmnf1(m, n), expected_d, error_d);
+        REQUIRE(error <= 1e-11);
+        REQUIRE(error_d <= 1e-11);
+    }
+}
+
 TEST_CASE("lqmn complex", "[lqmn][complex][smoketest]") {
     constexpr double atol = 2e-16;
     constexpr double x = 0.5;
