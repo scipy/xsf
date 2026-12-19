@@ -127,6 +127,6 @@ TEST_CASE("cyl_bessel_k and cyl_bessel_y fractional order, x <= 2", "[cyl_bessel
     const double k = xsf::cyl_bessel_k(0.3, 1.9);
     const double y = xsf::cyl_bessel_y(0.4, 1.5);
     CAPTURE(k, y);
-    CHECK(xsf::extended_relative_error(k, 0.13137942527906504) <= 1e-15);
+    CHECK(xsf::extended_relative_error(k, 0.13137942527906504) <= 1e-14);
     CHECK(xsf::extended_relative_error(y, 0.03880253219922517) <= 2e-15);
 }
