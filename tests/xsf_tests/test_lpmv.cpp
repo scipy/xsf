@@ -78,3 +78,30 @@ TEST_CASE("lpmv large order", "[lpmv][xsf_tests]") {
     CAPTURE(x, m, v, out, desired, error, rtol);
     REQUIRE(error <= rtol);
 }
+
+TEST_CASE("lpmv large negative order", "[lpmv][xsf_tests]") {
+    // Regression test: Gamma(v + |m| + 1) overflowed, giving 0, and |P_v^|m|| >= 1e300 skipped DLMF 14.9.3.
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    for m, v, x in [(-100, 100.0, 0.1), (-101, 101.0, 0.1), (-160, 20.5, -0.3)]:
+        print(f"lpmv({x!r}, {m}, {v}) = {float(mpmath.legenp(v, m, mpmath.mpf(x), type=2))!r}")
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<double, int, double, double>;
+    auto [x, m, v, desired] = GENERATE(
+        test_case{0.1, -100, 100.0, 5.113950367707648e-189}, test_case{0.1, -101, 101.0, 2.518968499928658e-191},
+        test_case{-0.3, -160, 20.5, 1.137045835246654e-264}
+    );
+
+    const double out = xsf::specfun::lpmv(x, m, v);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 1e-13;
+    CAPTURE(x, m, v, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}

@@ -4289,11 +4289,19 @@ namespace specfun {
         } else {
             pmv = lpmv0(vx, mx, x);
         }
-        if ((neg_m != 0) && (fabs(pmv) < 1.e300)) {
+        if ((neg_m != 0) && std::isfinite(pmv)) {
             // DLMF 14.9.3
             g1 = gamma2(vx - mx + 1);
             g2 = gamma2(vx + mx + 1);
-            pmv = pmv * g1 / g2 * pow(-1, mx);
+            if (std::isfinite(g2)) {
+                pmv = pmv * g1 / g2 * pow(-1, mx);
+            } else {
+                // g1 / g2 = 1 / ((vx - mx + 1) ... (vx + mx)), divided out one factor at a time
+                for (j = mx; j > -mx; j--) {
+                    pmv /= vx + j;
+                }
+                pmv *= pow(-1, mx);
+            }
         }
         return pmv;
     }
