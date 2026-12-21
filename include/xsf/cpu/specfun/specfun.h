@@ -4349,7 +4349,7 @@ namespace specfun {
                     n++;
                 }
             }
-            xq = sqrt(1.0 - x * x);
+            xq = sqrt(fabs(x) < 0.5 ? 1.0 - x * x : (1.0 - x) * (1.0 + x));
             r0 = 1.0;
             for (j = 1; j <= m; j++) {
                 r0 = 0.5 * r0 * xq / j;
