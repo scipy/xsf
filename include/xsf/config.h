@@ -489,15 +489,8 @@ XSF_HOST_DEVICE inline auto atan2(T y, T x) {
 #endif
 }
 
-XSF_HOST_DEVICE inline double tgamma(float x) {
-#if defined(XSF_TARGET_CUDA)
-    return cuda::std::tgamma(x);
-#else
-    return std::tgamma(x);
-#endif
-}
-
-XSF_HOST_DEVICE inline double tgamma(double x) {
+template <typename T, typename = detail::valid_float_t<T>>
+XSF_HOST_DEVICE inline auto tgamma(T x) {
 #if defined(XSF_TARGET_CUDA)
     return cuda::std::tgamma(x);
 #else
