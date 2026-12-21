@@ -470,7 +470,11 @@ XSF_HOST_DEVICE inline typename InputMat::value_type wilcoxon_cdf(double k, Inpu
 
 template <typename InputMat>
 XSF_HOST_DEVICE inline typename InputMat::value_type wilcoxon_sf(long long int k, InputMat cdf) {
-    /* Return a scalar survival probability from a precomputed CDF table. */
+    /* Return a scalar survival probability from a precomputed CDF table.
+     *
+     * cdf must be the full table produced by `wilcoxon_cdf_all`, since the upper tail
+     * is computed using the symmetry of the distribution.
+     */
     using T = typename InputMat::value_type;
     if (k <= 0) {
         return T(1.0);
