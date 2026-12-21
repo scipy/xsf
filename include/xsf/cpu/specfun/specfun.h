@@ -4289,11 +4289,19 @@ namespace specfun {
         } else {
             pmv = lpmv0(vx, mx, x);
         }
-        if ((neg_m != 0) && (fabs(pmv) < 1.e300)) {
+        if ((neg_m != 0) && std::isfinite(pmv)) {
             // DLMF 14.9.3
             g1 = gamma2(vx - mx + 1);
             g2 = gamma2(vx + mx + 1);
-            pmv = pmv * g1 / g2 * pow(-1, mx);
+            if (std::isfinite(g2)) {
+                pmv = pmv * g1 / g2 * pow(-1, mx);
+            } else {
+                // g1 / g2 = 1 / ((vx - mx + 1) ... (vx + mx)), divided out one factor at a time
+                for (j = mx; j > -mx; j--) {
+                    pmv /= vx + j;
+                }
+                pmv *= pow(-1, mx);
+            }
         }
         return pmv;
     }
@@ -4330,16 +4338,33 @@ namespace specfun {
 
         c0 = 1.0;
         if (m != 0) {
+            // c0 = r0 * rg * big^n, since rg ~ (2m)! can overflow and r0 ~ 1/m! underflow for large m
+            const double big = 0x1p512, small = 0x1p-512;
+            int n = 0;
             rg = v * (v + m);
             for (j = 1; j <= m - 1; j++) {
                 rg *= (v * v - j * j);
+                if (fabs(rg) > big) {
+                    rg *= small;
+                    n++;
+                }
             }
             xq = sqrt(1.0 - x * x);
             r0 = 1.0;
             for (j = 1; j <= m; j++) {
                 r0 = 0.5 * r0 * xq / j;
+                if (r0 < small) {
+                    r0 *= big;
+                    n--;
+                }
             }
             c0 = r0 * rg;
+            for (; n > 0; n--) {
+                c0 *= big;
+            }
+            for (; n < 0; n++) {
+                c0 *= small;
+            }
         }
 
         if (v0 == 0.0) {
