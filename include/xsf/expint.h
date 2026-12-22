@@ -71,7 +71,8 @@ XSF_HOST_DEVICE inline cxx::complex<double> exp1(cxx::complex<double> z) {
     if (a0 == 0.0) {
         return cxx::numeric_limits<double>::infinity();
     }
-    if ((a0 < 5.0) || ((x < xt) && (a0 < 40.0))) {
+    // The power series terms cancel by roughly exp(abs(z) + Re z); for abs(z) < 5, use it only below e^4
+    if ((a0 < 5.0 && a0 + x < 4.0) || ((x < xt) && (a0 < 40.0))) {
         // Power series
         ce1 = 1.0;
         cr = 1.0;

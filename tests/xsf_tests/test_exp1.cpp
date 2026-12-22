@@ -73,3 +73,35 @@ TEST_CASE("exp1, expi overflow only above the true overflow threshold", "[exp1][
     REQUIRE(xsf::extended_relative_error(eic.real(), 1.2571543434669668e306) <= rtol);
     REQUIRE(xsf::extended_relative_error(eic.imag(), 1.9518582701792164e306) <= rtol);
 }
+
+TEST_CASE("complex exp1 avoids power series cancellation", "[exp1][xsf_tests]") {
+    // Regression test: the power series was used for all abs(z) < 5, where it cancels by
+    // about exp(abs(z) + Re z)
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    for z in [4.99, mpmath.mpc(4.9, 0.01), mpmath.mpc(3.5, 2.5)]:
+        e1 = mpmath.e1(z)
+        print(repr(float(e1.real)), repr(float(e1.imag)))
+    */
+    SET_FP_FORMAT()
+    const double rtol = 1e-14;
+    auto [z, expected] = GENERATE(
+        std::make_pair(std::complex<double>(4.99, 0.0), std::complex<double>(0.0011618526741058002, 0.0)),
+        std::make_pair(
+            std::complex<double>(4.9, 0.01), std::complex<double>(0.0012913918711224862, -1.5196730546121549e-05)
+        ),
+        std::make_pair(
+            std::complex<double>(3.5, 2.5), std::complex<double>(-0.005933861444517505, -0.000658946009220895)
+        )
+    );
+    const std::complex<double> out = xsf::exp1(z);
+    const double error = xsf::extended_relative_error(out, expected);
+    CAPTURE(z, out, expected, error);
+    REQUIRE(error <= rtol);
+}
