@@ -33,3 +33,34 @@ TEST_CASE("riemann_zeta complex z near 0", "[riemann_zeta][xsf_tests]") {
     REQUIRE(re_error <= rtol);
     REQUIRE(im_error <= rtol);
 }
+
+TEST_CASE("riemann_zeta and zetac just below x = -0.01", "[riemann_zeta][zetac][xsf_tests]") {
+    // Regression test: the reflection formula evaluated zeta(1 - x) next to its pole at
+    // the rounded 1 - x, losing accuracy for x just below -0.01.
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    from mpmath import mp, zeta
+
+    mp.dps = 50
+    for x in [-0.011, -0.0105]:
+        z = zeta(x)
+        print(f"{x!r}: {float(z)!r}, {float(z - 1)!r}")
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<double, double, double>;
+    auto [x, desired, desired_c] = GENERATE(
+        test_case{-0.011, -0.49001174313517104, -1.490011743135171},
+        test_case{-0.0105, -0.4904605992943153, -1.4904605992943152}
+    );
+
+    const double out = xsf::riemann_zeta(x);
+    const double out_c = xsf::zetac(x);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double error_c = xsf::extended_relative_error(out_c, desired_c);
+    const double rtol = 1e-15;
+    CAPTURE(x, out, desired, error, out_c, desired_c, error_c, rtol);
+    REQUIRE(error <= rtol);
+    REQUIRE(error_c <= rtol);
+}
