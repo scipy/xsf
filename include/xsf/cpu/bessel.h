@@ -1320,7 +1320,7 @@ namespace detail {
                 g = t;
             }
             sum = mu * f + (c1 + k) / (c0 + k + 1.0) * sum;
-            if (std::abs(f) > 1e150) { // rescale by a power of 2, so that f * f can't overflow
+            if (std::abs(f) > 1e150) { // rescale by a power of 2: f * f overflows for |f| > sqrt(DBL_MAX) = 1.3e154
                 f *= 0x1p-500;
                 g *= 0x1p-500;
                 sum *= 0x1p-500;
