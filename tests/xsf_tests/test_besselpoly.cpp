@@ -59,6 +59,37 @@ TEST_CASE("besselpoly negative a", "[besselpoly][xsf_tests]") {
     REQUIRE(error <= rtol);
 }
 
+TEST_CASE("besselpoly a >= 500", "[besselpoly][xsf_tests]") {
+    // Regression test: the Neumann series was limited to a < 500 (its
+    // recurrence overflowed from about a = 800), so the cancelling power
+    // series returned about -1e307 from a = 500 on.
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    for a, lmb, nu in [(500.0, 0.0, 0.0), (1000.0, 1.5, 200.5)]:
+        c = mpmath.mpf(lmb + nu + 1) / 2
+        res = mpmath.hyp1f2(c, nu + 1, c + 1, -mpmath.mpf(a)**2)
+        res *= mpmath.mpf(a)**nu / (2 * c * mpmath.gamma(nu + 1))
+        print(f"besselpoly({a!r}, {lmb!r}, {nu!r}) = {float(res)!r}")
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<double, double, double, double>;
+    auto [a, lmb, nu, desired] = GENERATE(
+        test_case{500.0, 0.0, 0.0, 0.0010047035205670268}, test_case{1000.0, 1.5, 200.5, 8.256808475841833e-06}
+    );
+
+    const double out = xsf::besselpoly(a, lmb, nu);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 5e-14;
+    CAPTURE(a, lmb, nu, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
+
 TEST_CASE("besselpoly large integer nu", "[besselpoly][xsf_tests]") {
     // Regression test: cephes::jv overflowed in its backward recurrence for
     // integer orders where J is tiny, so the Neumann series returned NaN.
