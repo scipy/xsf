@@ -7,12 +7,10 @@ if(CMAKE_BUILD_TYPE STREQUAL "Coverage")
     set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} --coverage")
   endif()
 
-  # Test discovery runs the test executables at build time, which leaves .gcda files in the
-  # build dir. CI caches that dir, and a rebuilt executable can crash on its old .gcda file.
-  file(GLOB_RECURSE STALE_GCDA "${CMAKE_BINARY_DIR}/*.gcda")
-  if(STALE_GCDA)
-    file(REMOVE ${STALE_GCDA})
-  endif()
+  # A rebuilt executable can crash on the .gcda files of a previous build, so remove them
+  # each time ctest is run. It reads this file from within share/xsf/tests.
+  file(APPEND "${INSTALLED_CTEST_FILE}"
+       "execute_process(COMMAND find ../cov -name \"*.gcda\" -delete)\n")
 
   # Number of path components in the build dir, needed for GCOV_PREFIX_STRIP
   # at test time so .gcda files land in share/xsf/cov/ mirroring the .gcno layout

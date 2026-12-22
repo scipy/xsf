@@ -64,6 +64,12 @@ foreach(test_file ${TEST_SOURCES})
   target_link_libraries(${target_name} PRIVATE Catch2::Catch2WithMain Arrow::arrow_shared Parquet::parquet_shared xsf)
 
   target_compile_definitions(${target_name} PRIVATE XSREF_TABLES_PATH="${XSREF_TABLES_PATH}")
+  if(CMAKE_BUILD_TYPE STREQUAL "Coverage")
+    # Test discovery runs the executable after linking, so remove its old .gcda files first.
+    add_custom_command(TARGET ${target_name} PRE_LINK
+      COMMAND find "CMakeFiles/${target_name}.dir" -name "*.gcda" -delete VERBATIM)
+  endif()
+
   install(TARGETS ${target_name} RUNTIME DESTINATION ${TEST_INSTALL_DIR})
   file(APPEND "${INSTALLED_CTEST_FILE}"
        "add_test(${target_name} \"\${CMAKE_CURRENT_LIST_DIR}/${target_name}\")\n")
