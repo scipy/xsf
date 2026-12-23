@@ -582,8 +582,8 @@ XSF_HOST_DEVICE inline cxx::complex<double> hyp2f1(double a, double b, double c,
         return detail::four_gammas(a - b + 1, 0.5 * a + 1, a + 1, 0.5 * a - b + 1);
     }
     /* For large negative c, the terms of the Gauss series get tiny well before its pole at k = -c, and grow again
-     * later. Stopping at the tiny ones leaves out roughly |z / (1 - z)|^(-c). If that is negligible, use the series
-     * directly: the transformations below would cancel. */
+     * later. |z / (1 - z)|^(-c) estimates how much that later growth matters. If it is negligible, stop at the tiny
+     * terms: the transformations below would cancel. */
     if (z_abs < 1 && (1 + cxx::abs(a)) * (1 + cxx::abs(b)) <= -c &&
         -c * cxx::log(z_abs / cxx::abs(1.0 - z)) + (cxx::abs(a) + cxx::abs(b) + 1) * cxx::log(-c) <
             cxx::log(detail::hyp2f1_EPS * cxx::abs(c - cxx::round(c)))) {
