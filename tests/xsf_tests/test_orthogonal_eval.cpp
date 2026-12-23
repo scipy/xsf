@@ -563,6 +563,90 @@ TEST_CASE("eval_genlaguerre large n and alpha", "[eval_genlaguerre][xsf_tests]")
     REQUIRE(error <= rtol);
 }
 
+TEST_CASE("eval_jacobi large n and parameters", "[eval_jacobi][xsf_tests]") {
+    // Regression test: binom(n + alpha, n) overflowed although the result is finite
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 1000
+
+    for n, alpha, beta, x in [(600, 600.0, 10.0, 0.3), (800, 500.0, 300.0, -0.6)]:
+        y = float(mpmath.jacobi(n, alpha, beta, x))
+        print(f"eval_jacobi({n}, {alpha}, {beta}, {x}) = {y!r}")
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<int, double, double, double, double>;
+    auto [n, alpha, beta, x, desired] = GENERATE(
+        test_case{600, 600.0, 10.0, 0.3, 4.807970453649286e+134},
+        test_case{800, 500.0, 300.0, -0.6, 6.390854740566784e+99}
+    );
+
+    const double out = xsf::eval_jacobi(n, alpha, beta, x);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 1e-12;
+    CAPTURE(n, alpha, beta, x, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
+
+TEST_CASE("eval_sh_jacobi large n and parameters", "[eval_sh_jacobi][xsf_tests]") {
+    // Regression test: binom(2 n + p - 1, n) overflowed although the result is not 0
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 1000
+
+    for n, p, q, x in [(350, 1500.0, 600.0, 0.875), (300, 1700.0, 200.0, 0.625)]:
+        y = mpmath.jacobi(n, p - q, q - 1, 2 * mpmath.mpf(x) - 1)
+        y = float(y / mpmath.binomial(2 * n + p - 1, n))
+        print(f"eval_sh_jacobi({n}, {p}, {q}, {x}) = {y!r}")
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<int, double, double, double, double>;
+    auto [n, p, q, x, desired] = GENERATE(
+        test_case{350, 1500.0, 600.0, 0.875, 1.2939642646772675e-144},
+        test_case{300, 1700.0, 200.0, 0.625, 1.0826915643706321e-129}
+    );
+
+    const double out = xsf::eval_sh_jacobi(n, p, q, x);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 1e-12;
+    CAPTURE(n, p, q, x, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
+
+TEST_CASE("eval_gegenbauer large n and parameters", "[eval_gegenbauer][xsf_tests]") {
+    // Regression test: binom(n + 2 alpha - 1, n) overflowed although the result is finite
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 1000
+
+    for n, alpha, x in [(700, 300.0, 0.1), (500, 900.0, -0.2)]:
+        y = float(mpmath.gegenbauer(n, alpha, x))
+        print(f"eval_gegenbauer({n}, {alpha}, {x}) = {y!r}")
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<int, double, double, double>;
+    auto [n, alpha, x, desired] = GENERATE(
+        test_case{700, 300.0, 0.1, 1.1676008723098143e+193}, test_case{500, 900.0, -0.2, 1.5378212104562381e+267}
+    );
+
+    const double out = xsf::eval_gegenbauer(n, alpha, x);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 1e-12;
+    CAPTURE(n, alpha, x, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
+
 TEST_CASE("eval_genlaguerre supports complex inputs", "[eval_genlaguerre][xsf_tests]") {
     const std::vector<std::complex<double>> xs = {{-0.75, -0.25}, {0.0, -0.5}, {0.5, 0.25}, {2.0, -1.0}};
     check_complex_poly(
