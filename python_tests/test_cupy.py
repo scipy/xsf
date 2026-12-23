@@ -609,3 +609,66 @@ class TestCuPy:
         assert np.all(
             extended_relative_error(out, desired) <= self._adjust_tol(rtol)
         )
+
+    @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("zeta")
+    )
+    def test_zeta(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        zeta = cupy._core.create_ufunc(
+            "cupyx_scipy_special_zeta",
+            ("ff->f", "dd->d"),
+            "out0 = xsf::zeta(in0, in1)",
+            preamble=get_preamble("xsf/zeta.h"),
+        )
+
+        x, q = get_cols_as_cupy(input_path)
+        out = cupy.asnumpy(zeta(x, q))
+
+        desired = get_cols_as_numpy(output_path)
+        rtol = get_cols_as_numpy(tol_path)
+        assert np.all(
+            extended_relative_error(out, desired) <= self._adjust_tol(rtol)
+        )
+
+    @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("riemann_zeta")
+    )
+    def test_riemann_zeta(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        riemann_zeta = cupy._core.create_ufunc(
+            "cupyx_scipy_special_riemann_zeta",
+            ("f->f", "d->d", "F->F", "D->D"),
+            "out0 = xsf::riemann_zeta(in0)",
+            preamble=get_preamble("xsf/zeta.h"),
+        )
+
+        x = get_cols_as_cupy(input_path)
+        out = cupy.asnumpy(riemann_zeta(x))
+
+        desired = get_cols_as_numpy(output_path)
+        rtol = get_cols_as_numpy(tol_path)
+        assert np.all(
+            extended_relative_error(out, desired) <= self._adjust_tol(rtol)
+        )
+
+    @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("zetac")
+    )
+    def test_zetac(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        zetac = cupy._core.create_ufunc(
+            "cupyx_scipy_special_zetac",
+            ("f->f", "d->d"),
+            "out0 = xsf::zetac(in0)",
+            preamble=get_preamble("xsf/zeta.h"),
+        )
+
+        x = get_cols_as_cupy(input_path)
+        out = cupy.asnumpy(zetac(x))
+
+        desired = get_cols_as_numpy(output_path)
+        rtol = get_cols_as_numpy(tol_path)
+        assert np.all(
+            extended_relative_error(out, desired) <= self._adjust_tol(rtol)
+        )
