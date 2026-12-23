@@ -7,10 +7,12 @@ if(CMAKE_BUILD_TYPE STREQUAL "Coverage")
     set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} --coverage")
   endif()
 
-  # A rebuilt executable can crash on the .gcda files of a previous build, so remove them
-  # each time ctest is run. It reads this file from within share/xsf/tests.
+  # A rebuilt executable can crash on the .gcda files of a previous build, so ctest removes
+  # those older than the current install. Compare with the ctime, as the mtime is the build
+  # time, which can be older when Pixi reuses a cached package. ctest reads this file from
+  # within share/xsf/tests.
   file(APPEND "${INSTALLED_CTEST_FILE}"
-       "execute_process(COMMAND find ../cov -name \"*.gcda\" -delete)\n")
+       "execute_process(COMMAND find ../cov -name \"*.gcda\" ! -newermc CTestTestfile.cmake -delete)\n")
 
   # Number of path components in the build dir, needed for GCOV_PREFIX_STRIP
   # at test time so .gcda files land in share/xsf/cov/ mirroring the .gcno layout
