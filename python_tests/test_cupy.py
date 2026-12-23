@@ -216,8 +216,8 @@ class TestCuPy:
         ellipkinc = cupy._core.create_ufunc(
             "cupyx_scipy_special_ellipkinc",
             ("ff->f", "dd->d"),
-            "out0 = xsf::cephes::ellik(in0, in1)",
-            preamble=get_preamble("xsf/cephes/ellik.h"),
+            "out0 = xsf::ellipkinc(in0, in1)",
+            preamble=get_preamble("xsf/ellip.h"),
         )
 
         phi, m = get_cols_as_cupy(input_path)
@@ -237,8 +237,8 @@ class TestCuPy:
         ellipeinc = cupy._core.create_ufunc(
             "cupyx_scipy_special_ellipeinc",
             ("ff->f", "dd->d"),
-            "out0 = xsf::cephes::ellie(in0, in1)",
-            preamble=get_preamble("xsf/cephes/ellie.h"),
+            "out0 = xsf::ellipeinc(in0, in1)",
+            preamble=get_preamble("xsf/ellip.h"),
         )
 
         phi, m = get_cols_as_cupy(input_path)
@@ -249,6 +249,92 @@ class TestCuPy:
         assert np.all(
             extended_relative_error(out, desired) <= self._adjust_tol(rtol)
         )
+
+    @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("ellipe")
+    )
+    def test_ellipe(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        ellipe = cupy._core.create_ufunc(
+            "cupyx_scipy_special_ellipe",
+            ("f->f", "d->d"),
+            "out0 = xsf::ellipe(in0)",
+            preamble=get_preamble("xsf/ellip.h"),
+        )
+
+        m = get_cols_as_cupy(input_path)
+        out = cupy.asnumpy(ellipe(m))
+
+        desired = get_cols_as_numpy(output_path)
+        rtol = get_cols_as_numpy(tol_path)
+        assert np.all(
+            extended_relative_error(out, desired) <= self._adjust_tol(rtol)
+        )
+
+    @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("ellipk")
+    )
+    def test_ellipk(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        ellipk = cupy._core.create_ufunc(
+            "cupyx_scipy_special_ellipk",
+            ("f->f", "d->d"),
+            "out0 = xsf::ellipk(in0)",
+            preamble=get_preamble("xsf/ellip.h"),
+        )
+
+        m = get_cols_as_cupy(input_path)
+        out = cupy.asnumpy(ellipk(m))
+
+        desired = get_cols_as_numpy(output_path)
+        rtol = get_cols_as_numpy(tol_path)
+        assert np.all(
+            extended_relative_error(out, desired) <= self._adjust_tol(rtol)
+        )
+
+    @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("ellipkm1")
+    )
+    def test_ellipkm1(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        ellipkm1 = cupy._core.create_ufunc(
+            "cupyx_scipy_special_ellipkm1",
+            ("f->f", "d->d"),
+            "out0 = xsf::ellipkm1(in0)",
+            preamble=get_preamble("xsf/ellip.h"),
+        )
+
+        p = get_cols_as_cupy(input_path)
+        out = cupy.asnumpy(ellipkm1(p))
+
+        desired = get_cols_as_numpy(output_path)
+        rtol = get_cols_as_numpy(tol_path)
+        assert np.all(
+            extended_relative_error(out, desired) <= self._adjust_tol(rtol)
+        )
+
+    @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("ellipj")
+    )
+    def test_ellipj(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        ellipj = cupy._core.create_ufunc(
+            "cupyx_scipy_special_ellipj",
+            ("ff->ffff", "dd->dddd"),
+            "xsf::ellipj(in0, in1, out0, out1, out2, out3)",
+            preamble=get_preamble("xsf/ellip.h"),
+        )
+
+        u, m = get_cols_as_cupy(input_path)
+        out = map(cupy.asnumpy, ellipj(u, m))
+
+        desired = get_cols_as_numpy(output_path)
+        rtol = get_cols_as_numpy(tol_path)
+        for out_i, desired_i, rtol_i in zip(out, desired, rtol, strict=True):
+            assert np.all(
+                extended_relative_error(out_i, desired_i)
+                <= self._adjust_tol(rtol_i)
+            )
 
     @pytest.mark.parametrize(
         "tables_paths", get_tables_for_func("expn")
