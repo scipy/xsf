@@ -133,7 +133,17 @@ namespace detail {
             d = -x / (k + alpha + 1.0) * p + (k / (k + alpha + 1.0)) * d;
             p = d + p;
         }
-        return binom_alpha(n, alpha) * p;
+
+        const double scale = binom_alpha(n, alpha);
+        if (cxx::isfinite(scale) || p == 0.0) {
+            return scale * p;
+        }
+        // binom(n + alpha, n) overflows, but p can be tiny: multiply p by its factors one at a time
+        for (Int kk = 0; kk < n; ++kk) {
+            const double k = kk + 1.0;
+            p *= (k + alpha) / k;
+        }
+        return p;
     }
 
     // Integer-degree C_n^(alpha)(x). For |x| >= 1e-5, forward recurrence on the normalized values

@@ -536,6 +536,33 @@ TEST_CASE("eval_genlaguerre recurrence overload", "[eval_genlaguerre][xsf_tests]
     );
 }
 
+TEST_CASE("eval_genlaguerre large n and alpha", "[eval_genlaguerre][xsf_tests]") {
+    // Regression test: binom(n + alpha, n) overflowed although the result is finite
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 100
+
+    for n, alpha, x in [(600, 600.0, 600.0), (600, 600.0, 200.0), (400, 700.0, 300.0)]:
+        print(f"eval_genlaguerre({n}, {alpha}, {x}) = {float(mpmath.laguerre(n, alpha, x))!r}")
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<int, double, double, double>;
+    auto [n, alpha, x, desired] = GENERATE(
+        test_case{600, 600.0, 600.0, -1.0295135898872952e+179}, test_case{600, 600.0, 200.0, -2.5838055614756345e+235},
+        test_case{400, 700.0, 300.0, -1.025830034470775e+197}
+    );
+
+    const double out = xsf::eval_genlaguerre(n, alpha, x);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 1e-13;
+    CAPTURE(n, alpha, x, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
+
 TEST_CASE("eval_genlaguerre supports complex inputs", "[eval_genlaguerre][xsf_tests]") {
     const std::vector<std::complex<double>> xs = {{-0.75, -0.25}, {0.0, -0.5}, {0.5, 0.25}, {2.0, -1.0}};
     check_complex_poly(
