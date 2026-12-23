@@ -393,7 +393,7 @@ XSF_HOST_DEVICE inline cxx::complex<double> zeta(cxx::complex<double> z, double 
 }
 
 XSF_HOST_DEVICE inline cxx::complex<float> zeta(cxx::complex<float> z, float q) {
-    return static_cast<cxx::complex<float>>(zeta(static_cast<cxx::complex<double>>(z), static_cast<float>(q)));
+    return static_cast<cxx::complex<float>>(zeta(static_cast<cxx::complex<double>>(z), static_cast<double>(q)));
 }
 
 XSF_HOST_DEVICE inline double zetac(double x) { return cephes::zetac(x); }
