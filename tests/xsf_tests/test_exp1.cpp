@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <complex>
+#include <limits>
 #include <xsf/expint.h>
 
 TEST_CASE("exp1, expi side of the cut for abs(z) >= 40", "[exp1][expi][xsf_tests]") {
@@ -72,6 +73,15 @@ TEST_CASE("exp1, expi overflow only above the true overflow threshold", "[exp1][
     const std::complex<double> eic = xsf::expi(std::complex<double>(712.0, 1.0));
     REQUIRE(xsf::extended_relative_error(eic.real(), 1.2571543434669668e306) <= rtol);
     REQUIRE(xsf::extended_relative_error(eic.imag(), 1.9518582701792164e306) <= rtol);
+}
+
+TEST_CASE("exp1 below x = 1", "[exp1][xsf_tests]") {
+    // Regression test: the power series partly cancelled with -gamma - log(x)
+
+    // mpmath.e1(0.9760568150987597)
+    const double out = xsf::exp1(0.9760568150987597);
+    CAPTURE(out);
+    REQUIRE(xsf::extended_relative_error(out, 0.22840732651542703) <= 4 * std::numeric_limits<double>::epsilon());
 }
 
 TEST_CASE("complex exp1 avoids power series cancellation", "[exp1][xsf_tests]") {

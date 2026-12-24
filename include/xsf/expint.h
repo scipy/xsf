@@ -31,7 +31,7 @@ XSF_HOST_DEVICE inline double exp1(double x) {
         return cxx::numeric_limits<double>::infinity();
     }
     if (x <= 1.0) {
-        e1 = 1.0;
+        e1 = 0.0; // without the leading term
         r = 1.0;
         for (k = 1; k < 26; k++) {
             r = -r * k * x / cxx::pow(k + 1.0, 2);
@@ -40,7 +40,8 @@ XSF_HOST_DEVICE inline double exp1(double x) {
                 break;
             }
         }
-        return -ga - cxx::log(x) + x * e1;
+        // x - ga is exact for x >= ga / 2, where the terms cancel most
+        return (x - ga) + x * e1 - cxx::log(x);
     }
     m = 20 + (int)(80.0 / x);
     t0 = 0.0;
