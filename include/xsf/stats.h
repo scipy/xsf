@@ -8,6 +8,7 @@
 #include "cephes/i0.h"
 #include "cephes/incbet.h"
 #include "cephes/incbi.h"
+#include "cephes/kolmogorov.h"
 #include "cephes/nbdtr.h"
 #include "cephes/ndtr.h"
 #include "cephes/ndtri.h"
@@ -183,6 +184,26 @@ XSF_HOST_DEVICE inline cxx::complex<float> log_ndtr(cxx::complex<float> z) {
     return static_cast<cxx::complex<float>>(log_ndtr(static_cast<cxx::complex<double>>(z)));
 }
 
+XSF_HOST_DEVICE inline double kolmogorov(double x) { return cephes::kolmogorov(x); }
+
+XSF_HOST_DEVICE inline float kolmogorov(float x) { return static_cast<float>(kolmogorov(static_cast<double>(x))); }
+
+XSF_HOST_DEVICE inline double kolmogc(double x) { return cephes::kolmogc(x); }
+
+XSF_HOST_DEVICE inline float kolmogc(float x) { return static_cast<float>(kolmogc(static_cast<double>(x))); }
+
+XSF_HOST_DEVICE inline double kolmogi(double x) { return cephes::kolmogi(x); }
+
+XSF_HOST_DEVICE inline float kolmogi(float x) { return static_cast<float>(kolmogi(static_cast<double>(x))); }
+
+XSF_HOST_DEVICE inline double kolmogci(double x) { return cephes::kolmogci(x); }
+
+XSF_HOST_DEVICE inline float kolmogci(float x) { return static_cast<float>(kolmogci(static_cast<double>(x))); }
+
+XSF_HOST_DEVICE inline double kolmogp(double x) { return cephes::kolmogp(x); }
+
+XSF_HOST_DEVICE inline float kolmogp(float x) { return static_cast<float>(kolmogp(static_cast<double>(x))); }
+
 XSF_HOST_DEVICE inline double nbdtr(int k, int n, double p) { return cephes::nbdtr(k, n, p); }
 
 XSF_HOST_DEVICE inline float nbdtr(int k, int n, float p) {
@@ -257,6 +278,34 @@ XSF_HOST_DEVICE inline float pdtrc(float k, float m) {
 XSF_HOST_DEVICE inline double pdtri(int k, double y) { return cephes::pdtri(k, y); }
 
 XSF_HOST_DEVICE inline float pdtri(int k, float y) { return static_cast<float>(pdtri(k, static_cast<double>(y))); }
+
+XSF_HOST_DEVICE inline double smirnov(int n, double x) { return cephes::smirnov(n, x); }
+
+XSF_HOST_DEVICE inline float smirnov(int n, float x) { return static_cast<float>(smirnov(n, static_cast<double>(x))); }
+
+XSF_HOST_DEVICE inline double smirnovc(int n, double x) { return cephes::smirnovc(n, x); }
+
+XSF_HOST_DEVICE inline float smirnovc(int n, float x) {
+    return static_cast<float>(smirnovc(n, static_cast<double>(x)));
+}
+
+XSF_HOST_DEVICE inline double smirnovi(int n, double x) { return cephes::smirnovi(n, x); }
+
+XSF_HOST_DEVICE inline float smirnovi(int n, float x) {
+    return static_cast<float>(smirnovi(n, static_cast<double>(x)));
+}
+
+XSF_HOST_DEVICE inline double smirnovci(int n, double x) { return cephes::smirnovci(n, x); }
+
+XSF_HOST_DEVICE inline float smirnovci(int n, float x) {
+    return static_cast<float>(smirnovci(n, static_cast<double>(x)));
+}
+
+XSF_HOST_DEVICE inline double smirnovp(int n, double x) { return cephes::smirnovp(n, x); }
+
+XSF_HOST_DEVICE inline float smirnovp(int n, float x) {
+    return static_cast<float>(smirnovp(n, static_cast<double>(x)));
+}
 
 XSF_HOST_DEVICE inline double tukeylambdacdf(double x, double lmbda) { return cephes::tukeylambdacdf(x, lmbda); }
 

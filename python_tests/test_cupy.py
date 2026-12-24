@@ -758,3 +758,238 @@ class TestCuPy:
         assert np.all(
             extended_relative_error(out, desired) <= self._adjust_tol(rtol)
         )
+
+    @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("kolmogorov")
+    )
+    def test_kolmogorov(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        kolmogorov = cupy._core.create_ufunc(
+            "cupyx_scipy_special_kolmogorov",
+            ("f->f", "d->d"),
+            "out0 = xsf::kolmogorov(in0)",
+            preamble=get_preamble("xsf/stats.h"),
+        )
+
+        x = get_cols_as_cupy(input_path)
+        out = cupy.asnumpy(kolmogorov(x))
+
+        desired = get_cols_as_numpy(output_path)
+        rtol = get_cols_as_numpy(tol_path)
+        assert np.all(
+            extended_relative_error(out, desired) <= self._adjust_tol(rtol)
+        )
+
+    @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("kolmogc")
+    )
+    def test_kolmogc(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        kolmogc = cupy._core.create_ufunc(
+            "cupyx_scipy_special_kolmogc",
+            ("f->f", "d->d"),
+            "out0 = xsf::kolmogc(in0)",
+            preamble=get_preamble("xsf/stats.h"),
+        )
+
+        x = get_cols_as_cupy(input_path)
+        out = cupy.asnumpy(kolmogc(x))
+
+        desired = get_cols_as_numpy(output_path)
+        rtol = get_cols_as_numpy(tol_path)
+        assert np.all(
+            extended_relative_error(out, desired) <= self._adjust_tol(rtol)
+        )
+
+    @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("kolmogi")
+    )
+    def test_kolmogi(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        kolmogi = cupy._core.create_ufunc(
+            "cupyx_scipy_special_kolmogi",
+            ("f->f", "d->d"),
+            "out0 = xsf::kolmogi(in0)",
+            preamble=get_preamble("xsf/stats.h"),
+        )
+
+        x = get_cols_as_cupy(input_path)
+        out = cupy.asnumpy(kolmogi(x))
+
+        desired = get_cols_as_numpy(output_path)
+        rtol = get_cols_as_numpy(tol_path)
+        assert np.all(
+            extended_relative_error(out, desired) <= self._adjust_tol(rtol)
+        )
+
+    @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("kolmogci")
+    )
+    def test_kolmogci(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        kolmogci = cupy._core.create_ufunc(
+            "cupyx_scipy_special_kolmogci",
+            ("f->f", "d->d"),
+            "out0 = xsf::kolmogci(in0)",
+            preamble=get_preamble("xsf/stats.h"),
+        )
+
+        x = get_cols_as_cupy(input_path)
+        out = cupy.asnumpy(kolmogci(x))
+
+        desired = get_cols_as_numpy(output_path)
+        rtol = get_cols_as_numpy(tol_path)
+        assert np.all(
+            extended_relative_error(out, desired) <= self._adjust_tol(rtol)
+        )
+
+    @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("kolmogp")
+    )
+    def test_kolmogp(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        kolmogp = cupy._core.create_ufunc(
+            "cupyx_scipy_special_kolmogp",
+            ("f->f", "d->d"),
+            "out0 = xsf::kolmogp(in0)",
+            preamble=get_preamble("xsf/stats.h"),
+        )
+
+        x = get_cols_as_cupy(input_path)
+        out = cupy.asnumpy(kolmogp(x))
+
+        desired = get_cols_as_numpy(output_path)
+        rtol = get_cols_as_numpy(tol_path)
+        assert np.all(
+            extended_relative_error(out, desired) <= self._adjust_tol(rtol)
+        )
+
+    @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("smirnov")
+    )
+    def test_smirnov(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        smirnov = cupy._core.create_ufunc(
+            "cupyx_scipy_special_smirnov",
+            ("lf->f", "ld->d"),
+            "out0 = xsf::smirnov(in0, in1)",
+            preamble=get_preamble("xsf/stats.h"),
+        )
+
+        n, x = get_cols_as_cupy(input_path)
+        out = cupy.asnumpy(smirnov(n, x))
+
+        desired = get_cols_as_numpy(output_path)
+        rtol = get_cols_as_numpy(tol_path)
+        assert np.all(
+            extended_relative_error(out, desired) <= self._adjust_tol(rtol)
+        )
+
+    @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("smirnovc")
+    )
+    def test_smirnovc(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        smirnovc = cupy._core.create_ufunc(
+            "cupyx_scipy_special_smirnovc",
+            ("lf->f", "ld->d"),
+            "out0 = xsf::smirnovc(in0, in1)",
+            preamble=get_preamble("xsf/stats.h"),
+        )
+
+        n, x = get_cols_as_cupy(input_path)
+        out = cupy.asnumpy(smirnovc(n, x))
+
+        desired = get_cols_as_numpy(output_path)
+        rtol = get_cols_as_numpy(tol_path)
+        assert np.all(
+            extended_relative_error(out, desired) <= self._adjust_tol(rtol)
+        )
+
+    @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("smirnovi")
+    )
+    def test_smirnovi(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        smirnovi = cupy._core.create_ufunc(
+            "cupyx_scipy_special_smirnovi",
+            ("lf->f", "ld->d"),
+            "out0 = xsf::smirnovi(in0, in1)",
+            preamble=get_preamble("xsf/stats.h"),
+        )
+
+        n, p = get_cols_as_cupy(input_path)
+        out = cupy.asnumpy(smirnovi(n, p))
+
+        desired = get_cols_as_numpy(output_path)
+        rtol = get_cols_as_numpy(tol_path)
+        assert np.all(
+            extended_relative_error(out, desired) <= self._adjust_tol(rtol)
+        )
+
+    @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("smirnovci")
+    )
+    def test_smirnovci(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        smirnovci = cupy._core.create_ufunc(
+            "cupyx_scipy_special_smirnovci",
+            ("lf->f", "ld->d"),
+            "out0 = xsf::smirnovci(in0, in1)",
+            preamble=get_preamble("xsf/stats.h"),
+        )
+
+        n, p = get_cols_as_cupy(input_path)
+        out = cupy.asnumpy(smirnovci(n, p))
+
+        desired = get_cols_as_numpy(output_path)
+        rtol = get_cols_as_numpy(tol_path)
+        assert np.all(
+            extended_relative_error(out, desired) <= self._adjust_tol(rtol)
+        )
+
+    @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("smirnovp")
+    )
+    def test_smirnovp(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        smirnovp = cupy._core.create_ufunc(
+            "cupyx_scipy_special_smirnovp",
+            ("lf->f", "ld->d"),
+            "out0 = xsf::smirnovp(in0, in1)",
+            preamble=get_preamble("xsf/stats.h"),
+        )
+
+        n, x = get_cols_as_cupy(input_path)
+        out = cupy.asnumpy(smirnovp(n, x))
+
+        desired = get_cols_as_numpy(output_path)
+        rtol = get_cols_as_numpy(tol_path)
+        assert np.all(
+            extended_relative_error(out, desired) <= self._adjust_tol(rtol)
+        )
+
+    @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("airy")
+    )
+    def test_airy(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        if "cd" in input_path.stem:
+            pytest.skip("Complex airy uses AMOS, which is CPU-only.")
+        airy = cupy._core.create_ufunc(
+            "cupyx_scipy_special_airy",
+            ("f->ffff", "d->dddd"),
+            "xsf::cephes::airy(in0, &out0, &out1, &out2, &out3)",
+            preamble=get_preamble("xsf/cephes/airy.h"),
+        )
+
+        x = get_cols_as_cupy(input_path)
+        out = map(cupy.asnumpy, airy(x))
+
+        desired = get_cols_as_numpy(output_path)
+        rtol = get_cols_as_numpy(tol_path)
+        for out_i, desired_i, rtol_i in zip(out, desired, rtol, strict=True):
+            assert np.all(
+                extended_relative_error(out_i, desired_i)
+                <= self._adjust_tol(rtol_i)
+            )
