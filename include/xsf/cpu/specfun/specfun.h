@@ -3422,7 +3422,7 @@ namespace specfun {
 
         int k, m, ky;
         T pi = 3.141592653589793;
-        T r2p = 0.63661977236758;
+        T r2p = 2.0 / pi;
         T bs, s0, su, sv, f2, f1, f;
         T bj0, bj1, ec, by0, by1, bjk, byk;
         T p0, q0, cu, t1, p1, q1, t2;
@@ -3999,7 +3999,7 @@ namespace specfun {
         double cs, ga, fac, r0, f0, f1, f2, f, xk, vv;
         double x2, v0, vk, bk, r, uk, qx, px, rp, a0, ck, sk, bjv0, bjv1;
         const double pi = 3.141592653589793;
-        const double rp2 = 0.63661977236758;
+        const double rp2 = 2.0 / pi;
 
         if (x < 0.0) {
             // Lambda_v is even, so its derivative is odd

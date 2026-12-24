@@ -142,3 +142,44 @@ TEST_CASE("specfun::lamv large x", "[lamv][xsf_tests]") {
     REQUIRE(vl_error <= rtol);
     REQUIRE(dl_error <= rtol);
 }
+
+// jynbh and lamv used 2 / pi with only 14 digits.
+
+/*
+import mpmath
+
+mpmath.mp.dps = 30
+
+print(float(mpmath.bessely(0, 1.875)), float(mpmath.bessely(1, 1.875)))
+print(float(mpmath.besselj(0, 44.75)))
+*/
+
+TEST_CASE("specfun::jynbh 2 / pi", "[jynbh][xsf_tests]") {
+    SET_FP_FORMAT()
+    const double desired[2] = {0.4925270421077948, -0.1790480194971548};
+
+    int nm = 0;
+    double bj[2] = {0.0, 0.0}, by[2] = {0.0, 0.0};
+    xsf::specfun::jynbh(1, 0, 1.875, &nm, bj, by);
+
+    const double rtol = 4 * std::numeric_limits<double>::epsilon();
+    for (int i = 0; i < 2; ++i) {
+        const double error = xsf::extended_relative_error(by[i], desired[i]);
+        CAPTURE(i, by[i], desired[i], error, rtol);
+        REQUIRE(error <= rtol);
+    }
+}
+
+TEST_CASE("specfun::lamv 2 / pi", "[lamv][xsf_tests]") {
+    // Lambda_0(x) = J_0(x)
+    SET_FP_FORMAT()
+    const double desired = 0.11924463364027069;
+
+    double vm = 0.0, vl[2] = {0.0, 0.0}, dl[2] = {0.0, 0.0};
+    xsf::specfun::lamv(0.0, 44.75, &vm, vl, dl);
+
+    const double error = xsf::extended_relative_error(vl[0], desired);
+    const double rtol = 4 * std::numeric_limits<double>::epsilon();
+    CAPTURE(vl[0], desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
