@@ -432,7 +432,9 @@ namespace cephes {
             return 1.0;
         }
 
-        d = c - a - b;
+        /* if c - b is an integer (and not rounded to one), subtract b first, since c - a can round */
+        r = c - b;
+        d = r == cxx::round(r) && c - r == b ? r - a : c - a - b;
         id = cxx::round(d);
 
         if ((a == 0 || b == 0) && c != 0) {

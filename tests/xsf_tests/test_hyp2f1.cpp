@@ -1,6 +1,7 @@
 #include "../testing_utils.h"
 
 #include <xsf/cephes/hyp2f1.h>
+#include <xsf/hyp2f1.h>
 
 TEST_CASE("cephes::hyp2f1 with b == -a", "[cephes::hyp2f1][xsf_tests]") {
     // Regression test for gh-460 (https://github.com/scipy/xsf/issues/460):
@@ -28,6 +29,39 @@ TEST_CASE("cephes::hyp2f1 with b == -a", "[cephes::hyp2f1][xsf_tests]") {
     const double rtol = 1e-12;
     CAPTURE(a, b, c, x, out, desired, error, rtol);
     REQUIRE(error <= rtol);
+}
+
+TEST_CASE("hyp2f1 with a negative integer c - b", "[hyp2f1][xsf_tests]") {
+    // Regression test: the exponent c - a - b of the Euler transformation lost digits, as c - a was rounded.
+
+    /*
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    for z in [0.5, -2 + 1j]:
+        print(f"hyp2f1(0.3, 10000003, 1e7, {z}) = {complex(mpmath.hyp2f1(0.3, 10000003, 1e7, z))!r}")
+    print(f"hyp2f1(1e15 + 2, 2.05, 1e15, 0.5) = {float(mpmath.hyp2f1(1e15 + 2, 2.05, 1e15, 0.5))!r}")
+    */
+    SET_FP_FORMAT()
+    const double rtol = 1e-14;
+
+    const double out = xsf::hyp2f1(0.3, 10000003.0, 1e7, 0.5);
+    const double error = xsf::extended_relative_error(out, 1.231144524147928);
+    CAPTURE(out, error, rtol);
+    CHECK(error <= rtol);
+
+    // c - b rounds to an integer, but c - a is exact
+    const double out_r = xsf::hyp2f1(1e15 + 2, 2.05, 1e15, 0.5);
+    const double error_r = xsf::extended_relative_error(out_r, 4.141059695365526);
+    CAPTURE(out_r, error_r);
+    CHECK(error_r <= rtol);
+
+    const std::complex<double> out_z = xsf::hyp2f1(0.3, 10000003.0, 1e7, std::complex<double>(-2.0, 1.0));
+    const std::complex<double> desired_z(0.704650295665448, 0.06822852260078084);
+    const double error_z = xsf::extended_relative_error(out_z, desired_z);
+    CAPTURE(out_z, desired_z, error_z);
+    CHECK(error_z <= rtol);
 }
 
 TEST_CASE("cephes::hyp2f1 with large c", "[cephes::hyp2f1][xsf_tests]") {
