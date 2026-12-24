@@ -23,6 +23,13 @@ inline double exprel(double x) {
         return std::numeric_limits<double>::infinity();
     }
 
+    if (x > 709) {
+        // expm1(x) overflows for x > log(DBL_MAX) ~ 709.78, but exprel(x) is finite up to
+        // x ~ 716.36. Here the -1 is negligible and x - 10 is exact, so scale by exp(10).
+        constexpr double exp10 = 22026.465794806718; // exp(10.0)
+        return std::exp(x - 10.0) * (exp10 / x);
+    }
+    
     return std::expm1(x) / x;
 }
 
