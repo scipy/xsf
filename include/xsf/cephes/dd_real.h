@@ -112,8 +112,8 @@ namespace cephes {
             double hi, lo;
 
             double_double() = default;
-            XSF_HOST_DEVICE double_double(double high, double low) : hi(high), lo(low) {}
-            XSF_HOST_DEVICE explicit double_double(double high) : hi(high), lo(0.0) {}
+            XSF_HOST_DEVICE constexpr double_double(double high, double low) : hi(high), lo(low) {}
+            XSF_HOST_DEVICE constexpr explicit double_double(double high) : hi(high), lo(0.0) {}
 
             XSF_HOST_DEVICE explicit operator double() const { return hi; }
             XSF_HOST_DEVICE explicit operator int() const { return static_cast<int>(hi); }
@@ -440,7 +440,7 @@ namespace cephes {
             return double_double(cxx::numeric_limits<double>::infinity(), cxx::numeric_limits<double>::infinity());
         }
 
-        const double_double inv_fact[] = {
+        constexpr double_double inv_fact[] = {
             double_double(1.66666666666666657e-01, 9.25185853854297066e-18),
             double_double(4.16666666666666644e-02, 2.31296463463574266e-18),
             double_double(8.33333333333333322e-03, 1.15648231731787138e-19),
@@ -459,9 +459,9 @@ namespace cephes {
         };
 
         // Math constants
-        const double_double E = double_double(2.718281828459045091e+00, 1.445646891729250158e-16);
-        const double_double LOG2 = double_double(6.931471805599452862e-01, 2.319046813846299558e-17);
-        const double EPS = 4.93038065763132e-32; // 2^-104
+        constexpr double_double E = double_double(2.718281828459045091e+00, 1.445646891729250158e-16);
+        constexpr double_double LOG2 = double_double(6.931471805599452862e-01, 2.319046813846299558e-17);
+        constexpr double EPS = 4.93038065763132e-32; // 2^-104
 
         /* Exponential.  Computes exp(x) in double-double precision. */
         XSF_HOST_DEVICE inline double_double exp(const double_double &a) {

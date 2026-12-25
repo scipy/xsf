@@ -294,7 +294,7 @@ namespace cephes {
         return (0);
     }
 
-    inline int airy(float xf, float *aif, float *aipf, float *bif, float *bipf) {
+    XSF_HOST_DEVICE inline int airy(float xf, float *aif, float *aipf, float *bif, float *bipf) {
         double ai;
         double aip;
         double bi;
