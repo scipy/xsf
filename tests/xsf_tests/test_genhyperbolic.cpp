@@ -85,3 +85,25 @@ TEST_CASE("generalized hyperbolic Laplace limit", "[genhyperbolic][xsf_tests]") 
         }
     }
 }
+
+TEST_CASE("generalized hyperbolic density for large a", "[genhyperbolic][xsf_tests]") {
+    // Regression test: the terms of the exponent cancelled
+
+    /*
+    from mpmath import mp, mpf
+
+    mp.dps = 60
+    x, p, a, b = mpf(0.7501), 2, mpf(10)**6, 6 * mpf(10)**5
+    q = p - mpf(0.5)
+    g, h = mp.sqrt(a**2 - b**2), mp.sqrt(1 + x**2)
+    c = g**p / (mp.sqrt(2 * mp.pi) * a**q * mp.besselk(p, g))
+    print(float(c * h**q * mp.besselk(q, a * h) * mp.exp(b * x)))
+    */
+    const double pdf = xsf::cpu::genhyperbolic_pdf(0.7501, 2.0, 1e6, 6e5);
+    CAPTURE(pdf);
+    REQUIRE(xsf::extended_relative_error(pdf, 284.7432789724919) <= 5e-14);
+}
+
+TEST_CASE("generalized hyperbolic density at infinity", "[genhyperbolic][xsf_tests]") {
+    REQUIRE(xsf::cpu::genhyperbolic_pdf(std::numeric_limits<double>::infinity(), 2.0, 2.0, 1.0) == 0.0);
+}

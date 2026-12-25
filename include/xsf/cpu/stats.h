@@ -124,7 +124,7 @@ namespace cpu {
 
     // Logarithm of the generalized inverse Gaussian probability density function.
     inline double geninvgauss_logpdf(double x, double p, double b) {
-        if (x <= 0) {
+        if (x <= 0 || std::isinf(x)) {
             return -std::numeric_limits<double>::infinity();
         }
 
@@ -133,7 +133,8 @@ namespace cpu {
             return std::numeric_limits<double>::quiet_NaN();
         }
 
-        return -std::log(2.0) - std::log(z) + b + (p - 1.0) * std::log(x) - b * (x + 1.0 / x) / 2.0;
+        // b - b * (x + 1 / x) / 2 = -b * (x - 1)^2 / (2 * x), without cancellation for large b
+        return -std::log(2.0) - std::log(z) + (p - 1.0) * std::log(x) - b * (x - 1.0) * ((x - 1.0) / x) / 2.0;
     }
 
     inline float geninvgauss_logpdf(float x, float p, float b) {
@@ -161,7 +162,7 @@ namespace cpu {
             t3 = 0.5 * std::log(2 * M_PI);
             t4 = (p - 0.5) * std::log(a);
             t5 = std::sqrt(t1);
-            t6 = std::log(cyl_bessel_ke(p, t5)) - t5;
+            t6 = std::log(cyl_bessel_ke(p, t5)); // omits + t5, which the caller adds to its exponent
 
             return t2 - t3 - t4 - t6;
         }
@@ -172,11 +173,17 @@ namespace cpu {
     inline double genhyperbolic_logpdf(double x, double p, double a, double b) {
         double t1, t2, t3, t4, t5;
 
+        if (std::isinf(x)) {
+            return -std::numeric_limits<double>::infinity();
+        }
+
         t1 = detail::genhyperbolic_log_norming_constant(p, a, b);
         t2 = std::hypot(1, x);
         t3 = (p - 0.5) * std::log(t2);
-        t4 = std::log(cyl_bessel_ke(p - 0.5, a * t2)) - a * t2;
-        t5 = b * x;
+        t4 = std::log(cyl_bessel_ke(p - 0.5, a * t2));
+        // sqrt(a^2 - b^2) - a * t2 + b * x, without cancellation for large a
+        t5 = a * x - b * t2;
+        t5 *= -t5 / (std::sqrt((a + b) * (a - b)) + a * t2 - b * x);
 
         return t1 + t3 + t4 + t5;
     }
