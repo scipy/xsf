@@ -4,20 +4,12 @@
 #include "numbers.h"
 
 namespace xsf {
-namespace detail {
-
-    template <typename T>
-    void sph_harm_y_next(int m, T phi, T p, complex<T> &res) {
-        res = p * exp(numbers::i_v<T> * T(m) * phi);
-    }
-
-} // namespace detail
-
 template <typename T, typename Func>
 void sph_harm_y_for_each_n(int n, int m, T theta, T phi, complex<T> &res, Func f) {
     T p[2];
-    sph_legendre_p_for_each_n(n, m, theta, p, [m, phi, &res, &f](int n, const T(&p)[2]) {
-        detail::sph_harm_y_next(m, phi, p[1], res);
+    complex<T> phase = exp(numbers::i_v<T> * T(m) * phi);
+    sph_legendre_p_for_each_n(n, m, theta, p, [m, &phase, &res, &f](int n, const T(&p)[2]) {
+        res = p[1] * phase;
 
         f(n, m, res);
     });
@@ -26,8 +18,15 @@ void sph_harm_y_for_each_n(int n, int m, T theta, T phi, complex<T> &res, Func f
 template <typename T, typename Func>
 void sph_harm_y_for_each_n_m(int n, int m, T theta, T phi, complex<T> &res, Func f) {
     T p[2];
-    sph_legendre_p_for_each_n_m(n, m, theta, p, [phi, &res, &f](int n, int m, const T(&p)[2]) {
-        detail::sph_harm_y_next(m, phi, p[1], res);
+    int m_prev = 0;
+    complex<T> phase = exp(numbers::i_v<T> * T(0) * phi);
+    sph_legendre_p_for_each_n_m(n, m, theta, p, [phi, &res, &f, &m_prev, &phase](int n, int m, const T(&p)[2]) {
+        // the phase depends only on m, so reuse it across degrees
+        if (m != m_prev) {
+            phase = exp(numbers::i_v<T> * T(m) * phi);
+            m_prev = m;
+        }
+        res = p[1] * phase;
 
         f(n, m, res);
     });
