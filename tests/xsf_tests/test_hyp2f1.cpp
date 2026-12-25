@@ -1,6 +1,7 @@
 #include "../testing_utils.h"
 
 #include <xsf/cephes/hyp2f1.h>
+#include <xsf/hyp2f1.h>
 
 TEST_CASE("cephes::hyp2f1 with b == -a", "[cephes::hyp2f1][xsf_tests]") {
     // Regression test for gh-460 (https://github.com/scipy/xsf/issues/460):
@@ -36,4 +37,34 @@ TEST_CASE("cephes::hyp2f1 with large c", "[cephes::hyp2f1][xsf_tests]") {
     const double inf = std::numeric_limits<double>::infinity();
     REQUIRE(std::isnan(xsf::cephes::hyp2f1(1e17, 0.5, 1e17, nan)));
     REQUIRE(xsf::cephes::hyp2f1(1e17 - 1e7, 1e7 + 0.5, 1e17, 0.5) == inf);
+}
+
+TEST_CASE("hyp2f1 complex with c near 2b", "[hyp2f1][xsf_tests]") {
+    // Regression test: the Lopez-Temme series stopped at its first (nearly) vanishing odd term.
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import math, mpmath
+
+    mpmath.mp.dps = 50
+
+    for a, b, c in [(15.75, 16.3125, 32.625), (15.75, math.nextafter(16.3125, 0), 32.625), (17, 16, 32)]:
+        print(f"hyp2f1({a}, {b!r}, {c}, 0.5+0.8660254037844386j) = "
+              f"{complex(mpmath.hyp2f1(a, b, c, 0.5 + 0.8660254037844386j))!r}")
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<double, double, double, std::complex<double>>;
+    auto [a, b, c, desired] = GENERATE(
+        test_case{15.75, 16.3125, 32.625, {-1.1451894360746242, 2.7647318680577566}},
+        test_case{15.75, std::nextafter(16.3125, 0.0), 32.625, {-1.1451894360746193, 2.7647318680577584}},
+        test_case{17.0, 16.0, 32.0, {-2.528983094321623, 1.460109070282603}}
+    );
+
+    const std::complex<double> z = {0.5, 0.8660254037844386};
+    const std::complex<double> out = xsf::hyp2f1(a, b, c, z);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 1e-13;
+    CAPTURE(a, b, c, z, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
 }
