@@ -234,3 +234,20 @@ TEST_CASE("hyperu x == 0 and b > 1", "[hyperu][xsf_tests]") {
     REQUIRE(xsf::hyperu(-3.0, 1e306, 0.0) == -inf);
     REQUIRE(xsf::hyperu(-2147483648.5, 2.0, 0.0) == -inf);
 }
+
+TEST_CASE("hyperu integer b", "[hyperu][xsf_tests]") {
+    // The first two were nan and wrong. For the last two the series is right, but the integral converges slowly.
+    // Reference values computed with Arb (python-flint).
+    SET_FP_FORMAT()
+    using test_case = std::tuple<double, double, double, double>;
+    auto [a, b, x, desired] = GENERATE(
+        test_case{1.0, -20.0, 0.001, 0.04761666679197299}, test_case{19.0, 6.0, 3.5, 1.5937508449334774e-20},
+        test_case{4.0, 2.0, 6e-9, 27777769.01729898}, test_case{1.09, 1.0, 0.751498, 0.670513980590234}
+    );
+
+    const double out = xsf::hyperu(a, b, x);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 1e-14;
+    CAPTURE(a, b, x, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
