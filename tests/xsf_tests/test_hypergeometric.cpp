@@ -141,3 +141,36 @@ TEST_CASE("hyp1f1(1, 2, z) complex z near 0: exp(z) - 1 cancels", "[hyp1f1][xsf_
     CAPTURE(z, out, desired, error, rtol);
     REQUIRE(error <= rtol);
 }
+
+TEST_CASE("hyp1f1(a, b, z) complex z, b < 0, small |a z|", "[hyp1f1][xsf_tests]") {
+    // Regression test for gh-685: the forward recurrence in a is unstable for b < 0,
+    // and the series must not stop before b + j - 1 > 0.
+    /*
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    for a, b, z in [
+        (1e7, -1.5, 3e-8 + 1e-8j),
+        (50000.5, -10.7, 2e-5 + 4e-5j),
+        (-39.8, -10.7, -0.01 + 0.02j),
+        (99.5, -40.5, 0.9 + 0j),
+    ]:
+        print(complex(mpmath.hyp1f1(a, b, z)))
+    */
+    SET_FP_FORMAT()
+    using cd = std::complex<double>;
+    using test_case = std::tuple<double, double, cd, cd>;
+    auto [a, b, z, desired] = GENERATE(
+        test_case{1e7, -1.5, {3e-8, 1e-8}, {0.8615399363549666, -0.014380999823494986}},
+        test_case{50000.5, -10.7, {2e-5, 4e-5}, {0.8940701100752733, -0.16741498361227095}},
+        test_case{-39.8, -10.7, {-0.01, 0.02}, {0.9606895217267549, 0.07139831090375257}},
+        test_case{99.5, -40.5, {0.9, 0.0}, {0.11870106761582086, 0.0}}
+    );
+
+    const cd out = xsf::hyp1f1(a, b, z);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 5e-14;
+    CAPTURE(a, b, z, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
