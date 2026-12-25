@@ -456,7 +456,14 @@ namespace cephes {
         }
 
         if (d <= -1 && !(cxx::abs(d - id) > detail::hyp2f1_EPS && s < 0) && !(neg_int_a || neg_int_b)) {
-            return cxx::pow(s, d) * hyp2f1(c - a, c - b, c, x);
+            p = cxx::pow(s, d);
+            y = hyp2f1(c - a, c - b, c, x);
+            if ((cxx::abs(p) < cxx::numeric_limits<double>::min() || cxx::isinf(p)) && cxx::isfinite(y) && y != 0) {
+                /* split the power to avoid underflow or overflow */
+                t1 = cxx::pow(cxx::abs(s), d / 2);
+                return cxx::copysign(t1, p) * y * t1;
+            }
+            return p * y;
         }
         if (d <= 0 && x == 1 && !(neg_int_a || neg_int_b))
             goto hypdiv;

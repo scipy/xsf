@@ -37,3 +37,40 @@ TEST_CASE("cephes::hyp2f1 with large c", "[cephes::hyp2f1][xsf_tests]") {
     REQUIRE(std::isnan(xsf::cephes::hyp2f1(1e17, 0.5, 1e17, nan)));
     REQUIRE(xsf::cephes::hyp2f1(1e17 - 1e7, 1e7 + 0.5, 1e17, 0.5) == inf);
 }
+
+TEST_CASE("cephes::hyp2f1 Euler transformation with tiny or huge power", "[cephes::hyp2f1][xsf_tests]") {
+    // Regression test for gh-471: the Euler transformation returned 0 or inf when its
+    // power factor (1 - x)**(c - a - b) underflowed or overflowed.
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    cases = [
+        (0.5, 3.7, 0.7, -1e100),
+        (3.0, 20.37, 4.000000000000001, 1 - 2**-53),
+        (21.0, 40.5, -37.5, 2320.0),
+        (2.75, 1.5, 0.75, -1e140),
+    ]
+    for a, b, c, x in cases:
+        y = mpmath.re(mpmath.hyp2f1(a, b, c, mpmath.mpc(x)))
+        print(f"hyp2f1({a}, {b}, {c}, {x}) = {float(y)!r}")
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<double, double, double, double, double>;
+    auto [a, b, c, x, desired] = GENERATE(
+        test_case{0.5, 3.7, 0.7, -1e100, 1.6433239962651724e-51},
+        test_case{3.0, 20.37, 4.000000000000001, 0.9999999999999999, 1.6997908324019366e+308},
+        test_case{21.0, 40.5, -37.5, 2320.0, 9.423505958732809e-67},
+        test_case{2.75, 1.5, 0.75, -1e140, -1.4285714285714285e-211}
+    );
+
+    const double out = xsf::cephes::hyp2f1(a, b, c, x);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 1e-12;
+    CAPTURE(a, b, c, x, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
