@@ -700,7 +700,12 @@ namespace specfun {
                     for (j = 1; j < 501; j++) {
                         crg = crg * (a + (j - 1)) / (j * (b + (j - 1))) * z;
                         chg += crg;
-                        if (std::abs((chg - chw) / chg) < 1e-15) {
+                        const std::complex<double> dchg = chg - chw;
+                        const double dmax = std::max(std::abs(dchg.real()), std::abs(dchg.imag()));
+                        const double smax = std::max(std::abs(chg.real()), std::abs(chg.imag()));
+                        // abs(dchg / chg) >= dmax / (sqrt(2) * smax), so skip divisions that cannot pass
+                        if (((smax < 0x1p-970) || (smax >= 0x1p1023) || (dmax <= 0x1p-49 * smax)) &&
+                            (std::abs(dchg / chg) < 1e-15)) {
                             break;
                         }
                         chw = chg;
