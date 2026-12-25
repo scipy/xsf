@@ -73,6 +73,7 @@
 #include "../config.h"
 #include "../error.h"
 
+#include "beta.h"
 #include "const.h"
 #include "gamma.h"
 #include "psi.h"
@@ -256,6 +257,7 @@ namespace cephes {
                         xsf::cephes::psi(b + d1) - ax;
                     y *= xsf::cephes::rgamma(e + 1.0);
 
+                    w = cxx::abs(y);
                     p = (a + d1) * (b + d1) * s * xsf::cephes::rgamma(e + 2.0); /* Poch for t=1 */
                     t = 1.0;
                     do {
@@ -263,6 +265,7 @@ namespace cephes {
                             xsf::cephes::psi(b + t + d1) - ax;
                         q = p * r;
                         y += q;
+                        w += cxx::abs(q);
                         p *= s * (a + t + d1) / (t + 1.0);
                         p *= (b + t + d1) / (t + 1.0 + e);
                         t += 1.0;
@@ -271,10 +274,17 @@ namespace cephes {
                             *loss = 1.0;
                             return cxx::numeric_limits<double>::quiet_NaN();
                         }
-                    } while (y == 0 || cxx::abs(q / y) > hyp2f1_EPS);
+                        /* Where Gamma(c) overflows, also check p, as q vanishes where r changes sign */
+                    } while (y == 0 || cxx::abs(q / y) > hyp2f1_EPS ||
+                             (id == 0.0 && c >= MAXGAM && cxx::abs(p / y) > hyp2f1_EPS));
 
                     if (id == 0.0) {
-                        y *= xsf::cephes::Gamma(c) / (xsf::cephes::Gamma(a) * xsf::cephes::Gamma(b));
+                        /* Gamma(c) overflows: use c = a + b, unless the sum above cancelled */
+                        if (c >= MAXGAM && a > 0 && b > 0 && MACHEP * w < hyp2f1_ETHRESH * cxx::abs(y)) {
+                            y /= xsf::cephes::beta(a, b);
+                        } else {
+                            y *= xsf::cephes::Gamma(c) / (xsf::cephes::Gamma(a) * xsf::cephes::Gamma(b));
+                        }
                         goto psidon;
                     }
 
