@@ -105,3 +105,58 @@ TEST_CASE("gammaincc huge a continued fraction", "[gammaincc][xsf_tests]") {
     CAPTURE(a, x, out, desired, error, rtol);
     REQUIRE(error <= rtol);
 }
+
+/*
+Reference values from scipy/scipy#26535, computed with mpmath at high precision:
+
+import mpmath
+mpmath.mp.dps = 100
+for a, x in [
+    (4539.614661308867, 2638.6378101262785),
+    (5965.501074765158, 3523.3376721550385),
+    (4532.911009098821, 2712.1745705964317),
+    (4600.0208596645925, 2684.1106365520723),
+]:
+    p = mpmath.gammainc(a, 0, x, regularized=True)
+    print(repr(float(p)))
+*/
+TEST_CASE("gammainc large-a lower-tail gh-26535 repro points", "[gammainc][xsf_tests]") {
+    SET_FP_FORMAT()
+    using test_case = std::tuple<double, double, double>;
+    auto [a, x, desired] = GENERATE(
+        test_case{4539.614661308867, 2638.6378101262785, 1.0535831861145413e-246},
+        test_case{5965.501074765158, 3523.3376721550385, 2.8344710632721627e-306},
+        test_case{4532.911009098821, 2712.1745705964317, 6.239827729196435e-223},
+        test_case{4600.0208596645925, 2684.1106365520723, 1.001757841288208e-246}
+    );
+
+    const double out = xsf::gammainc(a, x);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 1e-12;
+    CAPTURE(a, x, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
+
+/*
+Reference values computed with mpmath at 120 digits:
+
+import mpmath
+mpmath.mp.dps = 120
+for a, x in [(262.75, 15.5), (275.5, 16.25)]:
+    p = mpmath.gammainc(a, 0, x, regularized=True)
+    print(repr(float(p)))
+*/
+TEST_CASE("gammainc moderate-a lower-tail non-regression points", "[gammainc][xsf_tests]") {
+    SET_FP_FORMAT()
+    using test_case = std::tuple<double, double, double>;
+    auto [a, x, desired] = GENERATE(
+        test_case{262.75, 15.5, 6.62843826487638e-218},
+        test_case{275.5, 16.25, 2.1600365487770085e-228}
+    );
+
+    const double out = xsf::gammainc(a, x);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 5e-13;
+    CAPTURE(a, x, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
