@@ -3,6 +3,7 @@
 #ifndef __CUDACC__
 
 #include <algorithm>
+#include <array>
 #include <cassert>
 #include <cinttypes>
 #include <cmath>
@@ -81,6 +82,11 @@
 #include <cuda/std/tuple>
 #include <cuda/std/type_traits>
 #include <cuda/std/utility>
+// Under NVRTC (e.g. CuPy), the caller must provide thrust::complex before
+// including this header.
+#if !defined(__CUDACC_RTC__)
+#include <thrust/complex.h>
+#endif
 #endif
 #define XSF_HOST_DEVICE __host__ __device__
 #else
@@ -719,27 +725,21 @@ XSF_HOST_DEVICE constexpr const T &clamp(const T &v, const T &lo, const T &hi) {
     return v < lo ? lo : (v > hi ? hi : v);
 }
 
+// Member access works for both std::complex and thrust::complex. NVIDIA's Thrust
+// has no free real/imag functions, although CuPy's version of it does.
 template <typename T>
 XSF_HOST_DEVICE T real(const complex<T> &z) {
-#if defined(XSF_TARGET_CUDA)
-    return thrust::real(z);
-#else
-    return std::real(z);
-#endif
+    return z.real();
 }
 
 template <typename T>
 XSF_HOST_DEVICE T imag(const complex<T> &z) {
-#if defined(XSF_TARGET_CUDA)
-    return thrust::imag(z);
-#else
-    return std::imag(z);
-#endif
+    return z.imag();
 }
 
 template <typename T>
 XSF_HOST_DEVICE T abs(const complex<T> &z) {
-#if defined(XSF_TARGET_CUDA)
+#if defined(__CUDACC__)
     return thrust::abs(z);
 #else
     return std::abs(z);
@@ -748,7 +748,7 @@ XSF_HOST_DEVICE T abs(const complex<T> &z) {
 
 template <typename T>
 XSF_HOST_DEVICE complex<T> exp(const complex<T> &z) {
-#if defined(XSF_TARGET_CUDA)
+#if defined(__CUDACC__)
     return thrust::exp(z);
 #else
     return std::exp(z);
@@ -757,7 +757,7 @@ XSF_HOST_DEVICE complex<T> exp(const complex<T> &z) {
 
 template <typename T>
 XSF_HOST_DEVICE complex<T> log(const complex<T> &z) {
-#if defined(XSF_TARGET_CUDA)
+#if defined(__CUDACC__)
     return thrust::log(z);
 #else
     return std::log(z);
@@ -766,7 +766,7 @@ XSF_HOST_DEVICE complex<T> log(const complex<T> &z) {
 
 template <typename T>
 XSF_HOST_DEVICE T norm(const complex<T> &z) {
-#if defined(XSF_TARGET_CUDA)
+#if defined(__CUDACC__)
     return thrust::norm(z);
 #else
     return std::norm(z);
@@ -775,7 +775,7 @@ XSF_HOST_DEVICE T norm(const complex<T> &z) {
 
 template <typename T>
 XSF_HOST_DEVICE complex<T> sqrt(const complex<T> &z) {
-#if defined(XSF_TARGET_CUDA)
+#if defined(__CUDACC__)
     return thrust::sqrt(z);
 #else
     return std::sqrt(z);
@@ -784,7 +784,7 @@ XSF_HOST_DEVICE complex<T> sqrt(const complex<T> &z) {
 
 template <typename T>
 XSF_HOST_DEVICE complex<T> conj(const complex<T> &z) {
-#if defined(XSF_TARGET_CUDA)
+#if defined(__CUDACC__)
     return thrust::conj(z);
 #else
     return std::conj(z);
@@ -793,7 +793,7 @@ XSF_HOST_DEVICE complex<T> conj(const complex<T> &z) {
 
 template <typename T>
 XSF_HOST_DEVICE complex<T> pow(const complex<T> &x, int y) {
-#if defined(XSF_TARGET_CUDA)
+#if defined(__CUDACC__)
     return thrust::pow(x, y);
 #else
     return std::pow(x, y);
@@ -802,7 +802,7 @@ XSF_HOST_DEVICE complex<T> pow(const complex<T> &x, int y) {
 
 template <typename T>
 XSF_HOST_DEVICE complex<T> pow(const complex<T> &x, const complex<T> &y) {
-#if defined(XSF_TARGET_CUDA)
+#if defined(__CUDACC__)
     return thrust::pow(x, y);
 #else
     return std::pow(x, y);
@@ -811,7 +811,7 @@ XSF_HOST_DEVICE complex<T> pow(const complex<T> &x, const complex<T> &y) {
 
 template <typename T>
 XSF_HOST_DEVICE complex<T> pow(const complex<T> &x, const T &y) {
-#if defined(XSF_TARGET_CUDA)
+#if defined(__CUDACC__)
     return thrust::pow(x, y);
 #else
     return std::pow(x, y);
@@ -820,7 +820,7 @@ XSF_HOST_DEVICE complex<T> pow(const complex<T> &x, const T &y) {
 
 template <typename T>
 XSF_HOST_DEVICE complex<T> pow(const T &x, const complex<T> &y) {
-#if defined(XSF_TARGET_CUDA)
+#if defined(__CUDACC__)
     return thrust::pow(x, y);
 #else
     return std::pow(x, y);
