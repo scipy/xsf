@@ -288,10 +288,9 @@ struct assoc_legendre_p_recurrence_n<T, assoc_legendre_norm_policy> {
 
     void operator()(int n, T (&res)[2]) const {
         using value_type = remove_dual_t<T>;
-        value_type fac0 =
-            -sqrt(value_type((2 * n + 1) * ((n - 1) * (n - 1) - m * m)) / value_type((2 * n - 3) * (n * n - m * m)));
-        value_type fac1 =
-            sqrt(value_type((2 * n + 1) * (4 * (n - 1) * (n - 1) - 1)) / value_type((2 * n - 3) * (n * n - m * m)));
+        double vn = n, vm = m, den = (2 * vn - 3) * (vn + vm) * (vn - vm);
+        value_type fac0 = -sqrt(value_type((2 * vn + 1) * (vn - 1 + vm) * (vn - 1 - vm)) / value_type(den));
+        value_type fac1 = sqrt(value_type((2 * vn + 1) * (2 * vn - 3) * (2 * vn - 1)) / value_type(den));
 
         res[0] = fac0;
         res[1] = fac1 * z;
@@ -598,10 +597,9 @@ struct sph_legendre_p_recurrence_n {
 
     void operator()(int n, T (&res)[2]) const {
         using value_type = remove_dual_t<T>;
-        value_type fac0 =
-            -sqrt(value_type((2 * n + 1) * ((n - 1) * (n - 1) - m * m)) / value_type((2 * n - 3) * (n * n - m * m)));
-        value_type fac1 =
-            sqrt(value_type((2 * n + 1) * (4 * (n - 1) * (n - 1) - 1)) / value_type((2 * n - 3) * (n * n - m * m)));
+        double vn = n, vm = m, den = (2 * vn - 3) * (vn + vm) * (vn - vm);
+        value_type fac0 = -sqrt(value_type((2 * vn + 1) * (vn - 1 + vm) * (vn - 1 - vm)) / value_type(den));
+        value_type fac1 = sqrt(value_type((2 * vn + 1) * (2 * vn - 3) * (2 * vn - 1)) / value_type(den));
 
         res[0] = fac0;
         res[1] = fac1 * theta_cos;
