@@ -464,6 +464,25 @@ TEST_CASE("eval_jacobi alpha=-1 beta=-1", "[eval_jacobi][xsf_tests]") {
     }
 }
 
+TEST_CASE("eval_jacobi integer n near alpha + beta = -2", "[eval_jacobi][xsf_tests]") {
+    // Regression test: the first recurrence step divided by (alpha + beta + 2)^2, giving nan at -2 and
+    // cancellation near it (https://github.com/jorenham/xsf-rust/pull/3732). The last case guards against overflow.
+    // import mpmath as mp
+    // mp.mp.dps = 60
+    // for n, a, b, x in [(10, 0.5, -2.5, 0.3), (10, 0.5, -2.4999999, 0.3), (2, 0.5, -2.375, 1.5e154)]:
+    //     print(repr(float(mp.jacobi(n, a, b, x))))
+    SET_FP_FORMAT()
+    auto [n, alpha, beta, x, desired] = GENERATE(
+        std::make_tuple(10, 0.5, -2.5, 0.3, -0.1316586714802734),
+        std::make_tuple(10, 0.5, -2.4999999, 0.3, -0.13165866085530142),
+        std::make_tuple(2, 0.5, -2.375, 1.5e154, 6.723632812500001e307)
+    );
+    const double out = xsf::eval_jacobi(n, alpha, beta, x);
+    const double rtol = 1e-14;
+    CAPTURE(n, alpha, beta, x, out, desired, rtol);
+    REQUIRE(xsf::extended_relative_error(out, desired) <= rtol);
+}
+
 TEST_CASE("eval_hermitenorm matches constructed polynomials", "[eval_hermitenorm][xsf_tests]") {
     // https://github.com/scipy/scipy/blob/v1.18.0/scipy/special/tests/test_orthogonal_eval.py#L138-L140
     check_poly(
