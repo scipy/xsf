@@ -680,12 +680,115 @@ void sph_legendre_p_for_each_n_m(int n, int m, T theta, T (&res)[2], Func f) {
     });
 }
 
+// The diagonal seed ~ sin(theta)^|m| can underflow although the result does not, so sph_legendre_p
+// carries a power-of-two scale: the true values are the scaled ones times small^exp.
+template <typename T>
+struct legendre_p_scale {
+    using real_type = remove_complex_t<remove_dual_t<T>>;
+
+    const real_type small = sqrt(std::numeric_limits<real_type>::min());
+    const real_type inv_small = 1 / small; // exact, small is a power of two
+    int exp = 0;
+
+    // Fast path: for |m| <= m_fast (64 for double, 8 for float) and |sin(theta)| >= 1/4, every diagonal value
+    // has a component of at least 4^-|m| / 6 (2^-131 for double, 2^-19 for float), so the seed cannot underflow
+    // and the plain recurrences suffice. NaN also takes the plain path, so the scaler never sees it.
+    static constexpr int m_fast = std::min(std::numeric_limits<real_type>::max_exponent / 16, 64);
+
+    static bool fast(int m, T theta) {
+        auto theta_p = primal(theta);
+        auto theta_re = std::real(theta_p);
+        return theta_p != theta_p ||
+               (abs(m) <= m_fast && std::islessequal(0.26, theta_re) && std::islessequal(theta_re, M_PI - 0.26));
+    }
+
+    template <typename U>
+    static U primal(const U &x) {
+        return x;
+    }
+
+    template <typename U, size_t... Orders>
+    static U primal(const dual<U, Orders...> &x) {
+        return x.value();
+    }
+
+    template <typename U>
+    static real_type mag(const U &x) {
+        real_type a = std::abs(std::real(x)), b = std::abs(std::imag(x));
+        return std::isgreater(b, a) ? b : a;
+    }
+
+    // the largest magnitude of the value and the derivatives
+    template <typename U, size_t Order, size_t... Orders>
+    static real_type mag(const dual<U, Order, Orders...> &x) {
+        real_type res = 0;
+        for (size_t i = 0; i <= Order; ++i) {
+            real_type a = mag(x[i]);
+            res = std::isgreater(a, res) ? a : res;
+        }
+        return res;
+    }
+
+    // scale up when the current value gets tiny, and back down when it grows
+    void operator()(T (&res)[2]) {
+        real_type r = mag(res[1]);
+        if (exp == 0 && !std::isless(r, small)) {
+            return;
+        }
+        if (std::isless(r, small) && std::isgreater(r, 0) && std::isless(mag(res[0]), 1)) {
+            res[0] *= inv_small;
+            res[1] *= inv_small;
+            ++exp;
+        } else if (exp > 0 && std::isgreater(r, 1)) {
+            res[0] *= small;
+            res[1] *= small;
+            --exp;
+        }
+    }
+
+    template <typename U>
+    U unscale(U res) const {
+        for (int k = 0; k < exp; ++k) {
+            res *= small;
+        }
+        return res;
+    }
+};
+
+namespace detail {
+
+    // the result times small^-scale.exp
+    template <typename T>
+    T sph_legendre_p_scaled(int n, int m, T theta, legendre_p_scale<T> &scale) {
+        T res_n[2];
+        if (scale.fast(m, theta)) {
+            sph_legendre_p_for_each_n(n, m, theta, res_n, [](int n, const T(&res_n)[2]) {});
+            return res_n[1];
+        }
+
+        auto rescale = [&scale](int, T(&res)[2]) { scale(res); };
+        sph_legendre_p_for_each_m_abs_m(m, theta, res_n, rescale);
+
+        T res_m_abs_m = res_n[1];
+        sph_legendre_p_for_each_n(n, m, theta, res_m_abs_m, res_n, rescale);
+
+        return res_n[1];
+    }
+
+} // namespace detail
+
 template <typename T>
 T sph_legendre_p(int n, int m, T theta) {
-    T res_n[2];
-    sph_legendre_p_for_each_n(n, m, theta, res_n, [](int n, const T(&res_n)[2]) {});
+    if (legendre_p_scale<T>::fast(m, theta)) {
+        T res_n[2];
+        sph_legendre_p_for_each_n(n, m, theta, res_n, [](int n, const T(&res_n)[2]) {});
+        return res_n[1];
+    }
 
-    return res_n[1];
+    legendre_p_scale<T> scale;
+    T res = detail::sph_legendre_p_scaled(n, m, theta, scale);
+
+    return scale.unscale(res);
 }
 
 template <typename T, typename OutputMat>
