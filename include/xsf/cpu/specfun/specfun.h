@@ -6191,6 +6191,15 @@ namespace specfun {
                 }
                 f0 = f1;
                 f1 = f;
+                if (fabs(f) > 0x1p900) {
+                    // Rescale by a power of 2 (exact): for large x the start is far above x and f overflows
+                    for (int l = k; l <= *nm; l++) {
+                        sj[l] *= 0x1p-600;
+                    }
+                    f *= 0x1p-600;
+                    f0 *= 0x1p-600;
+                    f1 = f;
+                }
             }
             cs = (fabs(sa) > fabs(sb) ? sa / f : sb / f0);
             for (k = 0; k <= *nm; k++) {
