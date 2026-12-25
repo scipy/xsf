@@ -498,6 +498,16 @@ namespace detail {
     hyp2f1_transform2_limiting_case(double a, double b, double c, double m, cxx::complex<double> z) {
         /* 1 / z transform in limiting case where a - b approaches a non-negative integer m. Negative integer case
          * can be handled by swapping a and b. */
+        // DLMF 15.4.6, if c - a is negligible next to the distance of a to the poles of Gamma(a)
+        double a_dist = a > 0 ? cxx::fmin(a, 1.0) : cxx::abs(a - cxx::round(a));
+        if (m > 0 && cxx::abs(c - a) < hyp2f1_EPS * a_dist) {
+            // Skip it if |(1 - z)^(-b)| may overflow, checked without over- or underflow
+            double log_base = cxx::log(1.0 - z).real();
+            double limit = cephes::detail::MAXLOG * (1 - hyp2f1_EPS) / cxx::fmax(0.5, cxx::abs(b));
+            if ((b < 0 ? log_base : -log_base) < limit) {
+                return cxx::pow(1.0 - z, -b);
+            }
+        }
         auto series_generator1 = Hyp2f1Transform2LimitFinitePartGenerator(b, c, m, z);
         cxx::complex<double> result = cephes::Gamma(c) * cephes::rgamma(a) * cxx::pow(-z, -b);
         result *=
