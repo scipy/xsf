@@ -141,3 +141,37 @@ TEST_CASE("hyp1f1(1, 2, z) complex z near 0: exp(z) - 1 cancels", "[hyp1f1][xsf_
     CAPTURE(z, out, desired, error, rtol);
     REQUIRE(error <= rtol);
 }
+
+TEST_CASE("hyp1f1(-m, b, z) complex z, b > 0: the sum cancels", "[hyp1f1][xsf_tests]") {
+    // Regression test: the terminating sum lost all digits (first case) or overflowed to NaN (second case).
+    // The third case guards against overflow in the recurrence, the last against using it near a zero,
+    // where the series is more accurate (its looser tolerance allows for one ulp of sensitivity in z).
+    /*
+    import mpmath
+
+    mpmath.mp.dps = 80
+
+    cases = [
+        (100, 1.5, 50 + 0j),
+        (300, 30, 1200 + 800j),
+        (300, 1e6, -6500000 - 7086000j),
+        (100000, 1, 1.445789e-05 + 0j),
+    ]
+    for m, b, z in cases:
+        print(f"hyp1f1({-m}, {b}, {z!r}) = {complex(mpmath.hyp1f1(-m, b, mpmath.mpc(z)))!r}")
+    */
+    SET_FP_FORMAT()
+    using cd = std::complex<double>;
+    using test_case = std::tuple<double, double, cd, cd, double>;
+    auto [a, b, z, desired, rtol] = GENERATE(
+        test_case{-100.0, 1.5, {50.0, 0.0}, {349028945.61076254, 0.0}, 1e-13},
+        test_case{-300.0, 30.0, {1200.0, 800.0}, {-1.2301245913118903e+266, 3.150150746329649e+266}, 1e-13},
+        test_case{-300.0, 1e6, {-6500000.0, -7086000.0}, {7.112436050717468e+303, 9.083421027027172e+303}, 1e-13},
+        test_case{-100000.0, 1.0, {1.445789e-05, 0.0}, {1.13035570491024e-07, 0.0}, 1e-9}
+    );
+
+    const cd out = xsf::hyp1f1(a, b, z);
+    const double error = xsf::extended_relative_error(out, desired);
+    CAPTURE(a, b, z, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
