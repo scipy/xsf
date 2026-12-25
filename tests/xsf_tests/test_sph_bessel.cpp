@@ -381,6 +381,38 @@ TEST_CASE("spherical_j_jac and spherical_i_jac tiny complex input", "[spherical_
     REQUIRE(rel_err_i <= 1e-15);
 }
 
+// Regression test: for tiny complex z, j_1(z) and i_1(z) were 0 (AMOS underflow)
+/*
+from mpmath import mp, mpc, mpf, sqrt, pi, besselj, besseli, diff
+mp.dps = 40
+j = lambda n, z: sqrt(pi / (2 * z)) * besselj(n + mpf(1) / 2, z)
+i = lambda n, z: sqrt(pi / (2 * z)) * besseli(n + mpf(1) / 2, z)
+print(j(1, mpc(1e-300, 1e-300)), i(1, mpc(1e-300, 1e-300)))
+z = mpc(float.fromhex("0x1.71564dd7a0126p-24"), float.fromhex("0x1.0638d1c71bd76p-25"))
+print(diff(lambda t: j(37, t), z), diff(lambda t: i(37, t), z))
+*/
+TEST_CASE("spherical_j and spherical_i tiny complex input", "[spherical_bessel][xsf_tests]") {
+    SET_FP_FORMAT()
+    using C = std::complex<double>;
+    const C z{1e-300, 1e-300}, ref{3.3333333333333334e-301, 3.3333333333333334e-301};
+
+    C result_j = xsf::sph_bessel_j(1, z);
+    C result_i = xsf::sph_bessel_i(1, z);
+    double rel_err_j = xsf::extended_relative_error(result_j, ref);
+    double rel_err_i = xsf::extended_relative_error(result_i, ref);
+
+    CAPTURE(result_j, result_i, ref, rel_err_j, rel_err_i);
+    REQUIRE(rel_err_j <= 1e-15);
+    REQUIRE(rel_err_i <= 1e-15);
+
+    // At the cutoff, the _jac recurrence must not mix the leading term with an underflowed order n - 1 (giving
+    // the wrong sign); whether the leading-term branch is taken here depends on the rounding of abs(z)
+    const C z37{0x1.71564dd7a0126p-24, 0x1.0638d1c71bd76p-25};
+    CAPTURE(xsf::sph_bessel_j_jac(37, z37), xsf::sph_bessel_i_jac(37, z37));
+    REQUIRE(std::real(xsf::sph_bessel_j_jac(37, z37)) >= 0);
+    REQUIRE(std::real(xsf::sph_bessel_i_jac(37, z37)) >= 0);
+}
+
 TEST_CASE("spherical_y_jac overflow", "[spherical_bessel][xsf_tests]") {
     // y_n'(-x) = (-1)^n y_n'(x), from https://dlmf.nist.gov/10.47.E14
     REQUIRE(xsf::sph_bessel_y_jac(8, 7e-46) == std::numeric_limits<double>::infinity());
