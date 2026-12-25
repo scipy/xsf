@@ -4813,8 +4813,7 @@ namespace specfun {
         //          derivatives
         // ==============================================================
 
-        T eps = 1.0e-14;
-        T a, qm, c1, c2, u1, u2, w1, w2;
+        T a, qm, c1, c2, u1, u2;
         int kd = 0, km, ic, k, nm = 0;
 
         if ((kf == 1) && (m % 2 == 0)) {
@@ -4880,8 +4879,6 @@ namespace specfun {
         u2 = sqrt(q) * c2;
         jynb(km + 1, u1, &nm, bj1.get(), dj1.get(), by1.get(), dy1.get());
         jynb(km + 1, u2, &nm, bj2.get(), dj2.get(), by2.get(), dy2.get());
-        w1 = 0.0;
-        w2 = 0.0;
 
         T sign_kd = (kd % 2 == 0) ? static_cast<T>(1) : static_cast<T>(-1);
         if (kc != 2) {
@@ -4896,11 +4893,6 @@ namespace specfun {
                     *f1r += pow(static_cast<T>(-1), ic + k) * fg[k - 1] *
                             (bj1[k - 1] * bj2[k + 1] - bj1[k + 1] * bj2[k - 1]);
                 }
-
-                if (k >= 5 && fabs(*f1r - w1) < fabs(*f1r) * eps) {
-                    break;
-                }
-                w1 = *f1r;
             }
 
             *f1r /= fg[0];
@@ -4919,11 +4911,6 @@ namespace specfun {
                             (c2 * (bj1[k - 1] * dj2[k + 1] - bj1[k + 1] * dj2[k - 1]) -
                              c1 * (dj1[k - 1] * bj2[k + 1] - dj1[k + 1] * bj2[k - 1]));
                 }
-
-                if (k >= 5 && fabs(*d1r - w2) < fabs(*d1r) * eps) {
-                    break;
-                }
-                w2 = *d1r;
             }
             *d1r *= sqrt(q) / fg[0];
             if (kc == 1) {
@@ -4942,11 +4929,6 @@ namespace specfun {
                 *f2r +=
                     pow(static_cast<T>(-1), ic + k) * fg[k - 1] * (bj1[k - 1] * by2[k + 1] - bj1[k + 1] * by2[k - 1]);
             }
-
-            if (k >= 5 && fabs(*f2r - w1) < fabs(*f2r) * eps) {
-                break;
-            }
-            w1 = *f2r;
         }
         *f2r /= fg[0];
 
@@ -4964,11 +4946,6 @@ namespace specfun {
                         (c2 * (bj1[k - 1] * dy2[k + 1] - bj1[k + 1] * dy2[k - 1]) -
                          c1 * (dj1[k - 1] * by2[k + 1] - dj1[k + 1] * by2[k - 1]));
             }
-
-            if (k >= 5 && fabs(*d2r - w2) < fabs(*d2r) * eps) {
-                break;
-            }
-            w2 = *d2r;
         }
         *d2r = *d2r * sqrt(q) / fg[0];
         return Status::OK;
