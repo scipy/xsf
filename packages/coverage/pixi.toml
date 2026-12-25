@@ -23,7 +23,7 @@ build = {
 build-dependencies = {
   xsref = {
     git = "https://github.com/scipy/xsref",
-    rev = "537a2bcc0212e248d1a94ae512a81534df29a419",
+    rev = "67a3985835510842802f65343f611af58d84e860",
   },
   ccache = "*",
 }
