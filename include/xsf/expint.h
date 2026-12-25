@@ -35,10 +35,10 @@ XSF_HOST_DEVICE inline double exp1(double x) {
         r = 1.0;
         for (k = 1; k < 26; k++) {
             r = -r * k * x / cxx::pow(k + 1.0, 2);
-            e1 += r;
-            if (cxx::abs(r) <= cxx::abs(e1) * 1e-15) {
+            if (cxx::abs(r) <= 1e-17) { // before adding, so that x * e1 can't underflow
                 break;
             }
+            e1 += r;
         }
         // x - ga is exact for x >= ga / 2, where the terms cancel most
         return (x - ga) + x * e1 - cxx::log(x);

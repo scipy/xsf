@@ -1,5 +1,6 @@
 #include "../testing_utils.h"
 
+#include <cfenv>
 #include <cmath>
 #include <complex>
 #include <limits>
@@ -82,6 +83,15 @@ TEST_CASE("exp1 below x = 1", "[exp1][xsf_tests]") {
     const double out = xsf::exp1(0.9760568150987597);
     CAPTURE(out);
     REQUIRE(xsf::extended_relative_error(out, 0.22840732651542703) <= 4 * std::numeric_limits<double>::epsilon());
+}
+
+TEST_CASE("exp1 raises no underflow for tiny x", "[exp1][xsf_tests]") {
+    // mpmath.e1(1e-154)
+    volatile double x = 1e-154;
+    std::feclearexcept(FE_ALL_EXCEPT);
+    volatile double out = xsf::exp1(x);
+    CHECK(std::fetestexcept(FE_UNDERFLOW) == 0);
+    REQUIRE(xsf::extended_relative_error(out, 354.0208886561815) <= 4 * std::numeric_limits<double>::epsilon());
 }
 
 TEST_CASE("complex exp1 avoids power series cancellation", "[exp1][xsf_tests]") {
