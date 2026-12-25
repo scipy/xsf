@@ -214,3 +214,27 @@ TEST_CASE(
         CHECK(err <= rtol);
     }
 }
+
+TEST_CASE("cyl_hankel_1 and cyl_hankel_2 on the positive real axis", "[cyl_hankel_1][cyl_hankel_2][xsf_tests]") {
+    // Regression test: the real part J_v(x) was lost when |Y_v(x)| >> |J_v(x)|.
+    // from mpmath import mp, mpf, besselj, bessely
+    // mp.dps = 50
+    // float(besselj(v, mpf(x))), float(bessely(v, mpf(x)))
+    using test_case = std::tuple<double, double, double, double>;
+    auto [v, x, j, y] = GENERATE(
+        test_case{5, 1e-3, 2.6041665581597246e-19, -2.4446200786802637e+17},
+        test_case{2, 1e-20, 1.25e-41, -1.2732395447351627e+40},
+        test_case{-2.5, 1e-3, 75693988.27627057, 1.6820882278642758e-09}
+    );
+
+    const std::complex<double> h1 = xsf::cyl_hankel_1(v, std::complex<double>(x));
+    const std::complex<double> h2 = xsf::cyl_hankel_2(v, std::complex<double>(x));
+    const double rtol = 1e-13;
+
+    SET_FP_FORMAT()
+    CAPTURE(v, x, h1, h2, j, y);
+    CHECK(xsf::extended_relative_error(h1.real(), j) <= rtol);
+    CHECK(xsf::extended_relative_error(h1.imag(), y) <= rtol);
+    CHECK(xsf::extended_relative_error(h2.real(), j) <= rtol);
+    CHECK(xsf::extended_relative_error(h2.imag(), -y) <= rtol);
+}
