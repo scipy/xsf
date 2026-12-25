@@ -111,6 +111,14 @@ class TestCuPy:
     def _adjust_tol(self, tol, *, wiggle=16):
         return wiggle * np.maximum(tol, np.finfo(tol.dtype).eps)
 
+    def _flush_subnormals(self, out, desired):
+        # CuPy compiles kernels with -ftz=true, which flushes float32 subnormals
+        # to zero. Accept zero where the reference value is a float32 subnormal.
+        if desired.dtype != np.float32:
+            return desired
+        flushed = (out == 0) & (np.abs(desired) < np.finfo(np.float32).tiny)
+        return np.where(flushed, out, desired)
+
     @pytest.mark.parametrize(
         "tables_paths", get_tables_for_func("beta")
     )
@@ -993,3 +1001,129 @@ class TestCuPy:
                 extended_relative_error(out_i, desired_i)
                 <= self._adjust_tol(rtol_i)
             )
+
+    @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("expit")
+    )
+    def test_expit(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        expit = cupy._core.create_ufunc(
+            "cupyx_scipy_special_expit",
+            ("f->f", "d->d"),
+            "out0 = xsf::expit(in0)",
+            preamble=get_preamble("xsf/log_exp.h"),
+        )
+
+        x = get_cols_as_cupy(input_path)
+        out = cupy.asnumpy(expit(x))
+
+        desired = get_cols_as_numpy(output_path)
+        desired = self._flush_subnormals(out, desired)
+        rtol = get_cols_as_numpy(tol_path)
+        assert np.all(
+            extended_relative_error(out, desired) <= self._adjust_tol(rtol)
+        )
+
+    @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("exprel")
+    )
+    def test_exprel(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        exprel = cupy._core.create_ufunc(
+            "cupyx_scipy_special_exprel",
+            ("f->f", "d->d"),
+            "out0 = xsf::exprel(in0)",
+            preamble=get_preamble("xsf/log_exp.h"),
+        )
+
+        x = get_cols_as_cupy(input_path)
+        out = cupy.asnumpy(exprel(x))
+
+        desired = get_cols_as_numpy(output_path)
+        rtol = get_cols_as_numpy(tol_path)
+        assert np.all(
+            extended_relative_error(out, desired) <= self._adjust_tol(rtol)
+        )
+
+    @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("logit")
+    )
+    def test_logit(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        logit = cupy._core.create_ufunc(
+            "cupyx_scipy_special_logit",
+            ("f->f", "d->d"),
+            "out0 = xsf::logit(in0)",
+            preamble=get_preamble("xsf/log_exp.h"),
+        )
+
+        x = get_cols_as_cupy(input_path)
+        out = cupy.asnumpy(logit(x))
+
+        desired = get_cols_as_numpy(output_path)
+        rtol = get_cols_as_numpy(tol_path)
+        assert np.all(
+            extended_relative_error(out, desired) <= self._adjust_tol(rtol)
+        )
+
+    @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("log_expit")
+    )
+    def test_log_expit(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        log_expit = cupy._core.create_ufunc(
+            "cupyx_scipy_special_log_expit",
+            ("f->f", "d->d"),
+            "out0 = xsf::log_expit(in0)",
+            preamble=get_preamble("xsf/log_exp.h"),
+        )
+
+        x = get_cols_as_cupy(input_path)
+        out = cupy.asnumpy(log_expit(x))
+
+        desired = get_cols_as_numpy(output_path)
+        desired = self._flush_subnormals(out, desired)
+        rtol = get_cols_as_numpy(tol_path)
+        assert np.all(
+            extended_relative_error(out, desired) <= self._adjust_tol(rtol)
+        )
+
+    @pytest.mark.parametrize("dtype", [np.float32, np.float64])
+    def test_log1mexp(self, dtype):
+        # There are no xsref tables for log1mexp. The inputs are exactly
+        # representable in float32. Finite reference values were computed with
+        # mpmath:
+        #
+        # import mpmath
+        # mpmath.mp.dps = 50
+        # for x in [-50.0, -2.0, -1.0, -0.5, -2.0**-20]:
+        #     print(float(mpmath.log(-mpmath.expm1(x))))
+        log1mexp = cupy._core.create_ufunc(
+            "cupyx_scipy_special_log1mexp",
+            ("f->f", "d->d"),
+            "out0 = xsf::log1mexp(in0)",
+            preamble=get_preamble("xsf/log_exp.h"),
+        )
+
+        x = cupy.asarray(
+            [-np.inf, -50.0, -2.0, -1.0, -0.5, -(2.0**-20), 0.0, 1.0, np.nan],
+            dtype=dtype,
+        )
+        out = cupy.asnumpy(log1mexp(x))
+
+        desired = np.asarray(
+            [
+                0.0,
+                -1.9287498479639178e-22,
+                -0.14541345786885906,
+                -0.4586751453870819,
+                -0.9327521295671886,
+                -13.862944088036027,
+                -np.inf,
+                np.nan,
+                np.nan,
+            ],
+            dtype=dtype,
+        )
+        assert out.dtype == dtype
+        np.testing.assert_allclose(out, desired, rtol=16 * np.finfo(dtype).eps)
