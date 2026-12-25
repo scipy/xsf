@@ -214,3 +214,29 @@ TEST_CASE(
         CHECK(err <= rtol);
     }
 }
+
+TEST_CASE("amos keeps tiny complex values", "[bessel][xsf_tests]") {
+    // Regression test: uchk flagged the first value as underflow (returning 0) although it is normal;
+    // the second guards against introducing a new zero
+    // from mpmath import mp, mpc, besseli
+    // mp.dps = 50
+    // print(besseli(200, mpc(3.83, 2.38)), besseli(350, mpc(5.683301067233665, 34.69357901657478)))
+    using std::complex;
+    SET_FP_FORMAT()
+    const double rtol = 1e-12;
+    {
+        const complex<double> z{3.83, 2.38}, ref{-1.5666711721754822e-305, -5.043864705692873e-305};
+        const complex<double> w = xsf::cyl_bessel_i(200.0, z);
+        const double err = xsf::extended_relative_error(w, ref);
+        CAPTURE(z, w, ref, err);
+        CHECK(err <= rtol);
+    }
+    {
+        const complex<double> z{5.683301067233665, 34.69357901657478},
+            ref{-1.9258712801426027e-305, 1.3755184296656041e-319};
+        const complex<double> w = xsf::cyl_bessel_i(350.0, z);
+        const double err = xsf::extended_relative_error(w, ref);
+        CAPTURE(z, w, ref, err);
+        CHECK(err <= rtol);
+    }
+}
