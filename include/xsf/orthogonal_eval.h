@@ -66,17 +66,16 @@ namespace detail {
                 p = d + p;
             }
             p = binom(n + alpha, n) * p;
-            if (!cxx::isfinite(p)) {
-                // For most negative integers alpha or alpha + beta, the recurrence divides by 0 or binom is nan: sum
-                // DLMF 18.5.7 without dividing by alpha + k. If x < 0, swap alpha and beta (DLMF Table 18.6.1) to sum
-                // around x = -1.
+            if (!cxx::isfinite(p) && cxx::isfinite(alpha + beta)) {
+                // E.g. because of a division by 0: sum DLMF 18.5.7 around x = 1 instead, or around x = -1 if x < 0
+                // (DLMF Table 18.6.1)
                 const double a = x < 0 ? beta : alpha;
                 double y = d = x < 0 && n % 2 != 0 ? -1.0 : 1.0;
                 t = 1.0; // sum of the absolute values
                 for (k = 1.0; k <= n; k++) {
-                    // add the larger parameter first, so that the smaller one isn't lost if the rest cancels
-                    const double c = cxx::abs(alpha) > cxx::abs(beta) ? n + k + alpha + beta : n + k + beta + alpha;
-                    d *= (n - k + 1.0) * c * (0.5 * (cxx::abs(x) - 1.0)) / (k * k);
+                    // add fmin first: if it cancels n + k, that is exact, so a tiny fmax isn't lost
+                    d *= (n - k + 1.0) * (n + k + cxx::fmin(alpha, beta) + cxx::fmax(alpha, beta)) *
+                         (0.5 * (cxx::abs(x) - 1.0)) / (k * k);
                     y = y * (a + k) / k + d;
                     t = t * cxx::abs(a + k) / k + cxx::abs(d);
                 }
