@@ -30,6 +30,24 @@ TEST_CASE("cephes::hyp2f1 with b == -a", "[cephes::hyp2f1][xsf_tests]") {
     REQUIRE(error <= rtol);
 }
 
+TEST_CASE("cephes::hyp2f1 with x < -2 and large c", "[cephes::hyp2f1][xsf_tests]") {
+    // Regression test for gh-465 (https://github.com/scipy/xsf/issues/465).
+    // The expected values are from python-flint (Arb).
+    using test_case = std::tuple<double, double, double, double, double>;
+    auto [a, b, c, x, desired] = GENERATE(
+        test_case{12.0, 3.1, 99.3, -2.8, 0.41687447102981573},
+        test_case{0.1, 3000.5, 3600.6, -100.0, 0.6418024476193364},
+        test_case{300.5, 200.25, 900.0, -60.0, 1.699817254217966e-241},
+        test_case{1.3, 2.7, 180.2, -200.0, 0.21966941958911818}
+    );
+
+    const double out = xsf::cephes::hyp2f1(a, b, c, x);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 1e-12;
+    CAPTURE(a, b, c, x, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
+
 TEST_CASE("cephes::hyp2f1 with large c", "[cephes::hyp2f1][xsf_tests]") {
     // Regression test: the recurrence on c recursed forever when c + (2 - round(c - a - b)) rounded to c.
     const double nan = std::numeric_limits<double>::quiet_NaN();
