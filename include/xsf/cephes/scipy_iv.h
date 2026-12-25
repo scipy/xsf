@@ -517,7 +517,9 @@ namespace cephes {
                 coef *= x * x / (4 * k);
                 sum += coef * f;
                 sum1 += coef * h;
-                if (cxx::abs(coef * f) < cxx::abs(sum) * tolerance) {
+                // f can nearly cancel near integer orders (e.g. f_2 for v = 2**-52 and x = 2), so also
+                // wait until p + q, which feeds the next f, is negligible
+                if (coef * cxx::fmax(cxx::abs(f), p + q) < cxx::abs(sum) * tolerance) {
                     break;
                 }
             }
