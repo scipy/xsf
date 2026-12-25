@@ -5,6 +5,7 @@
 #include "config.h"
 #include "error.h"
 #include "hyp2f1.h"
+#include "trig.h"
 
 namespace xsf {
 
@@ -289,8 +290,39 @@ namespace detail {
 
     // Chebyshev 1st kind (T)
 
+    // For complex x and non-integer n, the 2F1 series cancels, so use https://dlmf.nist.gov/18.5.E1 and
+    // 18.5.E2: T_n(x) = cos(n acos(x)) and U_n(x) = sin((n + 1) acos(x)) / sqrt(1 - x^2). Returns NaN
+    // for |Im(x)| < sqrt(eps), for |x| > sinh(pi) (so that |acos(x)| stays small), and for U near x = 1,
+    // where the division loses Im(U).
+    XSF_HOST_DEVICE inline cxx::complex<double> chebyshev_trig(double n, cxx::complex<double> x, bool second_kind) {
+        const double sqrt_eps = 0x1p-26, sinh_pi = 11.548739357257748;
+        const double y = cxx::abs(x.imag());
+        if (n == cxx::trunc(n) || y < sqrt_eps || cxx::abs(x) > sinh_pi ||
+            (second_kind && x.real() > 0 && cxx::abs(n * (n + 2.0)) * y <= 3.0 * sqrt_eps)) {
+            return cxx::numeric_limits<double>::quiet_NaN();
+        }
+        // For U with Re(x) < 0, use acos(x) = pi - acos(-x) to keep the phase accurate near x = -1
+        const bool reflect = second_kind && x.real() < 0;
+        const cxx::complex<double> w = (second_kind ? n + 1.0 : n) * cxx::acos(reflect ? -x : x);
+        const double c = cxx::cos(w.real()), s = cxx::sin(w.real());
+        const double ch = cxx::cosh(w.imag()), sh = cxx::sinh(w.imag());
+        const cxx::complex<double> cos_w = {c * ch, -s * sh}, sin_w = {s * ch, c * sh};
+        if (!second_kind) {
+            return cos_w;
+        }
+        const cxx::complex<double> num = reflect ? cospi(n) * sin_w - sinpi(n) * cos_w : sin_w;
+        return num / (cxx::sqrt(1.0 - x) * cxx::sqrt(1.0 + x));
+    }
+
     template <typename T>
     XSF_HOST_DEVICE inline T eval_chebyt(double n, T x) {
+        if constexpr (!cxx::is_same_v<T, double>) {
+            // Use 2F1 if the trigonometric form is not used or overflows
+            const T t = chebyshev_trig(n, x, false);
+            if (cxx::isfinite(t.real()) && cxx::isfinite(t.imag())) {
+                return t;
+            }
+        }
         return hyp2f1(-n, n, 0.5, 0.5 * (1.0 - x));
     }
 
@@ -322,6 +354,13 @@ namespace detail {
 
     template <typename T>
     XSF_HOST_DEVICE inline T eval_chebyu(double n, T x) {
+        if constexpr (!cxx::is_same_v<T, double>) {
+            // Use 2F1 if the trigonometric form is not used or overflows
+            const T t = chebyshev_trig(n, x, true);
+            if (cxx::isfinite(t.real()) && cxx::isfinite(t.imag())) {
+                return t;
+            }
+        }
         return (n + 1.0) * hyp2f1(-n, n + 2.0, 1.5, 0.5 * (1.0 - x));
     }
 
