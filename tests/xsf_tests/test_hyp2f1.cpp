@@ -37,3 +37,27 @@ TEST_CASE("cephes::hyp2f1 with large c", "[cephes::hyp2f1][xsf_tests]") {
     REQUIRE(std::isnan(xsf::cephes::hyp2f1(1e17, 0.5, 1e17, nan)));
     REQUIRE(xsf::cephes::hyp2f1(1e17 - 1e7, 1e7 + 0.5, 1e17, 0.5) == inf);
 }
+
+TEST_CASE("cephes::hyp2f1 with |a|, |b| > INT_MAX", "[cephes::hyp2f1][xsf_tests]") {
+    // Regression test: round(a) and round(b) were converted to int, which is UB when the rounded value is not
+    // representable as int, e.g. -3e9 or nan (reported by -fsanitize=float-cast-overflow).
+
+    /*
+    If you want to check the expected value below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    print(repr(float(mpmath.hyp2f1(-3e9, -4e9, -1e10, -1e-10))))
+    */
+    SET_FP_FORMAT()
+    const double out = xsf::cephes::hyp2f1(-3e9, -4e9, -1e10, -1e-10);
+    const double desired = 1.127496851575452;
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 1e-14;
+    CAPTURE(out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+
+    REQUIRE(std::isnan(xsf::cephes::hyp2f1(std::numeric_limits<double>::quiet_NaN(), 0.5, 1.5, 0.5)));
+}

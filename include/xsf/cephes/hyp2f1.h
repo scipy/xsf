@@ -93,9 +93,11 @@ namespace cephes {
         /* Defining power series expansion of Gauss hypergeometric function */
         /* The `loss` parameter estimates loss of significance */
         XSF_HOST_DEVICE inline double hys2f1(double a, double b, double c, double x, double *loss) {
-            double f, g, h, k, m, s, u, umax;
+            double f, g, h, k, m, s, u, umax, ib;
             cxx::uint64_t i;
-            int ib, intflag = 0;
+            int intflag = 0;
+            /* b < INT_MIN is not treated as an integer, as with the former int cast */
+            const double int_min = cxx::numeric_limits<int>::min();
 
             if (cxx::abs(b) > cxx::abs(a)) {
                 /* Ensure that |a| > |b| ... */
@@ -106,7 +108,7 @@ namespace cephes {
 
             ib = cxx::round(b);
 
-            if (cxx::abs(b - ib) < hyp2f1_EPS && ib <= 0 &&
+            if (cxx::abs(b - ib) < hyp2f1_EPS && ib <= 0 && ib >= int_min &&
                 (cxx::abs(b) < cxx::abs(a) || (b == -a && a <= hyp2f1_MAXITER))) {
                 /* .. except when `b` is a negative integer with |b| <= |a| */
                 f = b;
@@ -161,16 +163,19 @@ namespace cephes {
             double ax, id, d1, d2, e, y1;
             int i, aid, sign;
 
-            int ia, ib, neg_int_a = 0, neg_int_b = 0;
+            double ia, ib;
+            int neg_int_a = 0, neg_int_b = 0;
+            /* a, b < INT_MIN are not treated as integers, as with the former int cast */
+            const double int_min = cxx::numeric_limits<int>::min();
 
             ia = cxx::round(a);
             ib = cxx::round(b);
 
-            if (a <= 0 && cxx::abs(a - ia) < hyp2f1_EPS) { /* a is a negative integer */
+            if (a <= 0 && ia >= int_min && cxx::abs(a - ia) < hyp2f1_EPS) { /* a is a negative integer */
                 neg_int_a = 1;
             }
 
-            if (b <= 0 && cxx::abs(b - ib) < hyp2f1_EPS) { /* b is a negative integer */
+            if (b <= 0 && ib >= int_min && cxx::abs(b - ib) < hyp2f1_EPS) { /* b is a negative integer */
                 neg_int_b = 1;
             }
 
