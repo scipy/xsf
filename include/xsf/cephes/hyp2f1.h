@@ -447,6 +447,13 @@ namespace cephes {
             return result;
         }
 
+        if (a < 0 && a == ia && b < 0 && b == ib && c == cxx::fmin(a, b)) {
+            /* The polynomial (1 - x)^e, for all x. The exp corrects the rounding of s = 1 - x. */
+            e = -cxx::fmax(a, b);
+            y = cxx::pow(s, e);
+            return y == 0 || cxx::isinf(y) ? y : y * cxx::exp(e * ((1.0 - s) - x) / s);
+        }
+
         if (a <= 0 && cxx::abs(a - ia) < detail::hyp2f1_EPS) { /* a is a negative integer */
             neg_int_a = 1;
         }
