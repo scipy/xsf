@@ -581,6 +581,17 @@ XSF_HOST_DEVICE inline cxx::complex<double> hyp2f1(double a, double b, double c,
     if (cxx::abs(z + 1.0) < detail::hyp2f1_EPS && cxx::abs(1 + a - b - c) < detail::hyp2f1_EPS && !c_non_pos_int) {
         return detail::four_gammas(a - b + 1, 0.5 * a + 1, a + 1, 0.5 * a - b + 1);
     }
+    /* For large negative c, the terms of the Gauss series get tiny well before its pole at k = -c, and grow again
+     * later. |z / (1 - z)|^(-c) estimates how much that later growth matters. If it is negligible, stop at the tiny
+     * terms: the transformations below would cancel. */
+    if (z_abs < 1 && (1 + cxx::abs(a)) * (1 + cxx::abs(b)) <= -c &&
+        -c * cxx::log(z_abs / cxx::abs(1.0 - z)) + (cxx::abs(a) + cxx::abs(b) + 1) * cxx::log(-c) <
+            cxx::log(detail::hyp2f1_EPS * cxx::abs(c - cxx::round(c)))) {
+        auto series_generator = detail::HypergeometricSeriesGenerator(a, b, c, z);
+        return detail::series_eval(
+            series_generator, cxx::complex<double>{0.0, 0.0}, detail::hyp2f1_EPS, detail::hyp2f1_MAXITER, "hyp2f1"
+        );
+    }
     cxx::complex<double> result;
     bool c_minus_a_neg_int = c - a == cxx::trunc(c - a) && c - a < 0;
     bool c_minus_b_neg_int = c - b == cxx::trunc(c - b) && c - b < 0;
