@@ -92,6 +92,9 @@ cupy-tests = {
     },
     # xsf requires C++17, which CuPy uses by default from version 14.
     cupy = ">=14",
+    # pytest-forked 1.7.5 is incompatible with pytest 9.2, see
+    # https://github.com/pytest-dev/pytest-forked/issues/113
+    pytest = "<9.2",
     pytest-forked = "*",
     pytest-xdist = "*",
     polars = "*",
