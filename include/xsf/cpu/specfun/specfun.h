@@ -988,6 +988,18 @@ namespace specfun {
             if (bn && (bl1 || bl2 || bl3)) {
                 hu = chgubi(x, a, b, &id);
                 *md = 3;
+                if (id < 9) {
+                    // DLMF 13.2.40 if b < 0, because chguit can miss the peak near t = 0
+                    hu1 = b > 0.0 ? chguit(x, a, b, &id1) : pow(x, 1.0 - b) * chguit(x, a - b + 1.0, 2.0 - b, &id1);
+                    if (id1 >= 9 && std::isfinite(hu1)) {
+                        // if they agree, keep the series: the integral can converge slowly
+                        if (!(fabs(hu - hu1) <= 1e-6 * fabs(hu1))) {
+                            hu = hu1;
+                            *md = 4;
+                        }
+                        id = id1;
+                    }
+                }
             } else {
                 hu = chguit(x, a, b, &id);
                 *md = 4;
@@ -1240,6 +1252,9 @@ namespace specfun {
                 break;
             }
             hu0 = hu1;
+        }
+        if (m > 100) {
+            *id = 6; // not converged
         }
         ga = gamma2(a);
         hu1 /= ga;
