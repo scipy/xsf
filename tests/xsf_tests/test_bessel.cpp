@@ -48,6 +48,21 @@ TEST_CASE("iv large v where u_1(t) vanishes", "[bessel][xsf_tests]") {
     REQUIRE(rel_err <= 1e-13);
 }
 
+TEST_CASE("iv for v just above an integer at x = 2", "[bessel][xsf_tests]") {
+    // from mpmath import mp, mpf, besseli
+    // mp.dps = 50
+    // float(besseli(v, mpf(2)))
+    using test_case = std::tuple<double, double>;
+    auto [v, ref] = GENERATE(test_case{0x1p-52, 2.2795853023360673}, test_case{1 + 0x1p-52, 1.5906368546373288});
+
+    double result = xsf::cyl_bessel_i(v, 2.0);
+    double rel_err = xsf::extended_relative_error(result, ref);
+
+    SET_FP_FORMAT()
+    CAPTURE(v, result, ref, rel_err);
+    REQUIRE(rel_err <= 1e-14);
+}
+
 TEST_CASE("iv large v near the overflow threshold", "[bessel][xsf_tests]") {
     // These returned inf, although the results are below DBL_MAX.
     // from mpmath import mp, mpf, besseli
