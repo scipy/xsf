@@ -31,3 +31,31 @@ TEST_CASE("shichi on the negative real axis", "[shichi][xsf_tests]") {
     REQUIRE(shi.imag() == 0.0);
     REQUIRE(chi.imag() == std::copysign(M_PI, imag));
 }
+
+TEST_CASE("shichi for x > 710.5", "[shichi][xsf_tests]") {
+    // Regression test: Shi and Chi were infinite as soon as sinh and cosh overflowed.
+
+    /*
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    for x in [712.5, 717.0]:
+        print(f"Shi({x}) = {float(mpmath.shi(x))!r}, Chi({x}) = {float(mpmath.chi(x))!r}")
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<double, double>;
+    auto [x, desired] = GENERATE(test_case{712.5, 1.9125566872973194e+306}, test_case{717.0, 1.7108083299905491e+308});
+
+    double shi, chi;
+    xsf::shichi(x, shi, chi);
+    const double rtol = 1e-15;
+    CAPTURE(x, shi, chi);
+    REQUIRE(xsf::extended_relative_error(shi, desired) <= rtol);
+    REQUIRE(xsf::extended_relative_error(chi, desired) <= rtol);
+
+    xsf::shichi(-x, shi, chi);
+    CAPTURE(shi, chi);
+    REQUIRE(xsf::extended_relative_error(shi, -desired) <= rtol);
+    REQUIRE(xsf::extended_relative_error(chi, desired) <= rtol);
+}

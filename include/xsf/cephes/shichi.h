@@ -229,8 +229,15 @@ namespace cephes {
              */
             a = detail::hyp3f0(0.5, 1, 1, 4.0 / (x * x));
             b = detail::hyp3f0(1, 1, 1.5, 4.0 / (x * x));
-            si = cxx::cosh(x) / x * a + cxx::sinh(x) / (x * x) * b;
-            ci = cxx::sinh(x) / x * a + cxx::cosh(x) / (x * x) * b;
+            if (x > 710.47586007394) {
+                // sinh(x) and cosh(x) round to exp(x) / 2, but overflow before si and ci do
+                k = cxx::exp(0.5 * x);
+                si = 0.5 * k / x * (a + b / x) * k;
+                ci = si;
+            } else {
+                si = cxx::cosh(x) / x * a + cxx::sinh(x) / (x * x) * b;
+                ci = cxx::sinh(x) / x * a + cxx::cosh(x) / (x * x) * b;
+            }
         }
         if (sign) {
             si = -si;
