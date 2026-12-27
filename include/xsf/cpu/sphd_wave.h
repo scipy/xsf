@@ -390,4 +390,96 @@ void oblate_radial2(T m, T n, T c, T cv, T x, T &r2f, T &r2d) {
     }
 }
 
+// The float versions are computed in double. The specfun routines use fixed double
+// tolerances: in float the characteristic value bisection never converges, so these
+// functions never returned, and the series lose all accuracy.
+
+inline float prolate_segv(float m, float n, float c) { return static_cast<float>(prolate_segv<double>(m, n, c)); }
+
+inline float oblate_segv(float m, float n, float c) { return static_cast<float>(oblate_segv<double>(m, n, c)); }
+
+inline void prolate_aswfa_nocv(float m, float n, float c, float x, float &s1f, float &s1d) {
+    double s1f_d, s1d_d;
+    prolate_aswfa_nocv<double>(m, n, c, x, s1f_d, s1d_d);
+    s1f = static_cast<float>(s1f_d);
+    s1d = static_cast<float>(s1d_d);
+}
+
+inline void oblate_aswfa_nocv(float m, float n, float c, float x, float &s1f, float &s1d) {
+    double s1f_d, s1d_d;
+    oblate_aswfa_nocv<double>(m, n, c, x, s1f_d, s1d_d);
+    s1f = static_cast<float>(s1f_d);
+    s1d = static_cast<float>(s1d_d);
+}
+
+inline void prolate_aswfa(float m, float n, float c, float cv, float x, float &s1f, float &s1d) {
+    double s1f_d, s1d_d;
+    prolate_aswfa<double>(m, n, c, cv, x, s1f_d, s1d_d);
+    s1f = static_cast<float>(s1f_d);
+    s1d = static_cast<float>(s1d_d);
+}
+
+inline void oblate_aswfa(float m, float n, float c, float cv, float x, float &s1f, float &s1d) {
+    double s1f_d, s1d_d;
+    oblate_aswfa<double>(m, n, c, cv, x, s1f_d, s1d_d);
+    s1f = static_cast<float>(s1f_d);
+    s1d = static_cast<float>(s1d_d);
+}
+
+inline void prolate_radial1_nocv(float m, float n, float c, float x, float &r1f, float &r1d) {
+    double r1f_d, r1d_d;
+    prolate_radial1_nocv<double>(m, n, c, x, r1f_d, r1d_d);
+    r1f = static_cast<float>(r1f_d);
+    r1d = static_cast<float>(r1d_d);
+}
+
+inline void prolate_radial2_nocv(float m, float n, float c, float x, float &r2f, float &r2d) {
+    double r2f_d, r2d_d;
+    prolate_radial2_nocv<double>(m, n, c, x, r2f_d, r2d_d);
+    r2f = static_cast<float>(r2f_d);
+    r2d = static_cast<float>(r2d_d);
+}
+
+inline void prolate_radial1(float m, float n, float c, float cv, float x, float &r1f, float &r1d) {
+    double r1f_d, r1d_d;
+    prolate_radial1<double>(m, n, c, cv, x, r1f_d, r1d_d);
+    r1f = static_cast<float>(r1f_d);
+    r1d = static_cast<float>(r1d_d);
+}
+
+inline void prolate_radial2(float m, float n, float c, float cv, float x, float &r2f, float &r2d) {
+    double r2f_d, r2d_d;
+    prolate_radial2<double>(m, n, c, cv, x, r2f_d, r2d_d);
+    r2f = static_cast<float>(r2f_d);
+    r2d = static_cast<float>(r2d_d);
+}
+
+inline void oblate_radial1_nocv(float m, float n, float c, float x, float &r1f, float &r1d) {
+    double r1f_d, r1d_d;
+    oblate_radial1_nocv<double>(m, n, c, x, r1f_d, r1d_d);
+    r1f = static_cast<float>(r1f_d);
+    r1d = static_cast<float>(r1d_d);
+}
+
+inline void oblate_radial2_nocv(float m, float n, float c, float x, float &r2f, float &r2d) {
+    double r2f_d, r2d_d;
+    oblate_radial2_nocv<double>(m, n, c, x, r2f_d, r2d_d);
+    r2f = static_cast<float>(r2f_d);
+    r2d = static_cast<float>(r2d_d);
+}
+
+inline void oblate_radial1(float m, float n, float c, float cv, float x, float &r1f, float &r1d) {
+    double r1f_d, r1d_d;
+    oblate_radial1<double>(m, n, c, cv, x, r1f_d, r1d_d);
+    r1f = static_cast<float>(r1f_d);
+    r1d = static_cast<float>(r1d_d);
+}
+
+inline void oblate_radial2(float m, float n, float c, float cv, float x, float &r2f, float &r2d) {
+    double r2f_d, r2d_d;
+    oblate_radial2<double>(m, n, c, cv, x, r2f_d, r2d_d);
+    r2f = static_cast<float>(r2f_d);
+    r2d = static_cast<float>(r2d_d);
+}
+
 } // namespace xsf
