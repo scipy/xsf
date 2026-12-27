@@ -5,11 +5,11 @@
 
 namespace xsf {
 
-inline double log1p(double x) { return cephes::log1p(x); }
+XSF_HOST_DEVICE inline double log1p(double x) { return cephes::log1p(x); }
 
-inline float log1p(float x) { return log1p(static_cast<double>(x)); }
+XSF_HOST_DEVICE inline float log1p(float x) { return log1p(static_cast<double>(x)); }
 
-inline std::complex<double> clog1p_ddouble(double zr, double zi) {
+XSF_HOST_DEVICE inline cxx::complex<double> clog1p_ddouble(double zr, double zi) {
     double x, y;
 
     cephes::detail::double_double r(zr);
@@ -23,8 +23,8 @@ inline std::complex<double> clog1p_ddouble(double zr, double zi) {
     absm1 = absm1 + rtwo;
 
     x = 0.5 * log1p(static_cast<double>(absm1));
-    y = atan2(zi, zr + 1.0);
-    return std::complex<double>{x, y};
+    y = cxx::atan2(zi, zr + 1.0);
+    return cxx::complex<double>{x, y};
 }
 
 // log(z + 1) = log(x + 1 + 1j*y)
@@ -41,21 +41,21 @@ inline std::complex<double> clog1p_ddouble(double zr, double zi) {
 // This expression suffers from cancellation when x < 0 and
 // y = +/-sqrt(2*fabs(x)). To get around this cancellation problem, we use
 // double-double precision when necessary.
-inline std::complex<double> log1p(std::complex<double> z) {
+XSF_HOST_DEVICE inline cxx::complex<double> log1p(cxx::complex<double> z) {
     double x, y, az, azi;
 
-    if (!std::isfinite(std::real(z)) || !std::isfinite(std::imag(z))) {
+    if (!cxx::isfinite(z.real()) || !cxx::isfinite(z.imag())) {
         // libstdc++'s std::log(complex) uses std::abs which loses Inf
         // through a normalization step (e.g. std::abs(complex(-inf, 1))
         // returns NaN instead of Inf). Compute |z+1| with std::hypot,
         // which handles Inf correctly per C99.
-        double zr = std::real(z) + 1.0;
-        double zi = std::imag(z);
-        if (std::isnan(zr) && std::isnan(zi)) {
-            constexpr double nan = std::numeric_limits<double>::quiet_NaN();
-            return std::complex<double>{nan, nan};
+        double zr = z.real() + 1.0;
+        double zi = z.imag();
+        if (cxx::isnan(zr) && cxx::isnan(zi)) {
+            constexpr double nan = cxx::numeric_limits<double>::quiet_NaN();
+            return cxx::complex<double>{nan, nan};
         }
-        return std::complex<double>{std::log(std::hypot(zr, zi)), std::atan2(zi, zr)};
+        return cxx::complex<double>{cxx::log(cxx::hypot(zr, zi)), cxx::atan2(zi, zr)};
     }
 
     double zr = z.real();
@@ -65,51 +65,51 @@ inline std::complex<double> log1p(std::complex<double> z) {
         return log1p(zr);
     }
 
-    az = std::abs(z);
+    az = cxx::abs(z);
     if (az < 0.707) {
-        azi = std::fabs(zi);
-        if (zr < 0 && std::abs(-zr - azi * azi / 2) / (-zr) < 0.5) {
+        azi = cxx::fabs(zi);
+        if (zr < 0 && cxx::abs(-zr - azi * azi / 2) / (-zr) < 0.5) {
             return clog1p_ddouble(zr, zi);
         } else {
             x = 0.5 * log1p(az * (az + 2 * zr / az));
-            y = atan2(zi, zr + 1.0);
-            return std::complex<double>(x, y);
+            y = cxx::atan2(zi, zr + 1.0);
+            return cxx::complex<double>(x, y);
         }
     }
 
     z = z + 1.0;
-    return std::log(z);
+    return cxx::log(z);
 }
 
-inline std::complex<float> log1p(std::complex<float> z) {
-    return static_cast<std::complex<float>>(log1p(static_cast<std::complex<double>>(z)));
+XSF_HOST_DEVICE inline cxx::complex<float> log1p(cxx::complex<float> z) {
+    return static_cast<cxx::complex<float>>(log1p(static_cast<cxx::complex<double>>(z)));
 }
 
-inline double log1pmx(double x) { return cephes::log1pmx(x); }
+XSF_HOST_DEVICE inline double log1pmx(double x) { return cephes::log1pmx(x); }
 
-inline float log1pmx(float x) { return log1pmx(static_cast<double>(x)); }
+XSF_HOST_DEVICE inline float log1pmx(float x) { return log1pmx(static_cast<double>(x)); }
 
 template <typename T>
-T xlogy(T x, T y) {
-    if (x == 0 && !std::isnan(y)) {
+XSF_HOST_DEVICE T xlogy(T x, T y) {
+    if (x == 0 && !cxx::isnan(y)) {
         return 0;
     }
 
-    return x * std::log(y);
+    return x * cxx::log(y);
 }
 
 template <typename T>
-std::complex<T> xlogy(std::complex<T> x, std::complex<T> y) {
-    if (x == T(0) && !std::isnan(std::real(y)) && !std::isnan(std::imag(y))) {
+XSF_HOST_DEVICE cxx::complex<T> xlogy(cxx::complex<T> x, cxx::complex<T> y) {
+    if (x == T(0) && !cxx::isnan(y.real()) && !cxx::isnan(y.imag())) {
         return 0;
     }
 
-    return x * std::log(y);
+    return x * cxx::log(y);
 }
 
 template <typename T>
-T xlog1py(T x, T y) {
-    if (x == 0 && !std::isnan(y)) {
+XSF_HOST_DEVICE T xlog1py(T x, T y) {
+    if (x == 0 && !cxx::isnan(y)) {
         return 0;
     }
 
@@ -117,8 +117,8 @@ T xlog1py(T x, T y) {
 }
 
 template <typename T>
-std::complex<T> xlog1py(std::complex<T> x, std::complex<T> y) {
-    if (x == T(0) && !std::isnan(std::real(y)) && !std::isnan(std::imag(y))) {
+XSF_HOST_DEVICE cxx::complex<T> xlog1py(cxx::complex<T> x, cxx::complex<T> y) {
+    if (x == T(0) && !cxx::isnan(y.real()) && !cxx::isnan(y.imag())) {
         return 0;
     }
 
