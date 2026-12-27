@@ -1,7 +1,7 @@
 #pragma once
 
+#include "dual.h"
 #include "legendre.h"
-#include "numbers.h"
 
 namespace xsf {
 namespace detail {

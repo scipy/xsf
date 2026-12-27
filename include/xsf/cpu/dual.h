@@ -2,7 +2,6 @@
 
 #include "../binom.h"
 #include "../config.h"
-#include "numbers.h"
 
 namespace xsf {
 
@@ -662,6 +661,11 @@ template <typename T>
 using remove_dual_t = typename remove_dual<T>::type;
 
 namespace numbers {
+
+    // Defined here rather than in numbers.h because thrust::complex has no constexpr
+    // constructor, so this cannot be compiled for GPU.
+    template <typename T>
+    inline constexpr cxx::enable_if_t<cxx::is_floating_point_v<T>, cxx::complex<T>> i_v = cxx::complex<T>(0.0, 1.0);
 
     template <typename T, size_t... Orders>
     dual<std::complex<T>, Orders...> i_v<dual<T, Orders...>> = i_v<T>;

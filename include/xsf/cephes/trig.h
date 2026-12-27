@@ -12,7 +12,7 @@
 #pragma once
 
 #include "../config.h"
-#include "../cpu/numbers.h"
+#include "../numbers.h"
 
 namespace xsf {
 namespace cephes {
