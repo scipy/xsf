@@ -71,6 +71,7 @@
 #pragma once
 
 #include "../../config.h"
+#include "../../numbers.h"
 #include "../exp.h"
 #include <memory>
 
@@ -2192,7 +2193,7 @@ namespace specfun {
 
         int k, m;
         T e1, r, t, t0;
-        const T ga = 0.5772156649015328;
+        const T ga = numbers::egamma_v<T>;
 
         if (x == 0.0) {
             e1 = 1e300;
@@ -2229,7 +2230,7 @@ namespace specfun {
         // ====================================================
 
         const T pi = 3.141592653589793;
-        const T el = 0.5772156649015328;
+        const T el = numbers::egamma_v<T>;
         int k;
         std::complex<T> ce1, cr, zc, zd, zdc;
         T x = z.real();
@@ -2297,7 +2298,7 @@ namespace specfun {
         // Output:  EI --- Ei(x)
         // ============================================
 
-        const T ga = 0.5772156649015328;
+        const T ga = numbers::egamma_v<T>;
         T ei, r;
 
         if (x == 0.0) {
