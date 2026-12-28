@@ -91,7 +91,7 @@
 #include <cuda/std/utility>
 // Under NVRTC (e.g. CuPy), the caller must provide thrust::complex before
 // including this header.
-#if !defined(__CUDACC_RTC__)
+#ifndef __CUDACC_RTC__
 #include <thrust/complex.h>
 #endif
 #endif
