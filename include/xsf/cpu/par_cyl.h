@@ -81,12 +81,13 @@ namespace detail {
         T ep, a0, gl, pd, r, vl, x1;
 
         const T pi = 3.141592653589793;
-        const T eps = 1.0e-12;
+        const T eps = 1.0e-16;
         ep = exp(-.25 * x * x);
         a0 = pow(fabs(x), va) * ep;
         r = 1.0;
         pd = 1.0;
-        for (k = 1; k <= 16; k++) {
+        // the terms grow from about k = x^2 / 2 on
+        for (k = 1; k <= 0.5 * x * x; k++) {
             r = -0.5 * r * (2.0 * k - va - 1.0) * (2.0 * k - va - 2.0) / (k * x * x);
             pd += r;
             if (fabs(r / pd) < eps) {
@@ -121,13 +122,14 @@ namespace detail {
         T pv, qe, a0, r, x1, gl, dsl, pdl;
 
         const T pi = 3.141592653589793;
-        const T eps = 1e-12;
+        const T eps = 1e-16;
 
         qe = exp(0.25 * x * x);
         a0 = pow(fabs(x), -va - 1) * sqrt(2.0 / pi) * qe;
         r = 1.0;
         pv = 1.0;
-        for (k = 1; k <= 18; k++) {
+        // the terms have the same sign and grow from about k = (x^2 + 1) / 2 - va on
+        for (k = 1; k <= 0.5 * (x * x - 1.0) - va; k++) {
             r = 0.5 * r * (2.0 * k + va - 1.0) * (2.0 * k + va) / (k * x * x);
             pv += r;
             if (fabs(r / pv) < eps) {
