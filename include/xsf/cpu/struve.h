@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../cephes/struve.h"
+#include "../numbers.h"
 
 namespace xsf {
 namespace detail {
@@ -62,7 +63,7 @@ namespace detail {
         int k;
         double a[25], a0, a1, af, bf, bg, r, rd, s, s0, th0, ty, xp;
         const double pi = 3.141592653589793;
-        const double el = 0.57721566490153;
+        const double el = numbers::egamma;
 
         r = 1.0;
         if (x <= 30.0) {
@@ -132,7 +133,7 @@ namespace detail {
         int k;
         double a[na], a0, a1, af, r, rd, s, s0, ti, tl0;
         const double pi = 3.141592653589793;
-        const double el = 0.57721566490153;
+        const double el = numbers::egamma;
         r = 1.0;
         if (x <= 40.0) {
             s = 0.5;
