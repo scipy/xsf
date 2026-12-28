@@ -2,7 +2,7 @@
 
 #include "config.h"
 
-#ifndef __CUDACC__
+#ifndef XSF_CUDA_COMPILATION
 
 #define MDSPAN_IMPL_STANDARD_NAMESPACE xsf::cxx
 // Force defining the parenthesis operator even when compiling with a compiler

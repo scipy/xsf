@@ -1,6 +1,13 @@
 #pragma once
 
-#ifndef __CUDACC__
+// Defined in both the host and device passes when compiling CUDA code. Use it
+// to select types and headers. XSF_TARGET_CUDA, below, is only defined in the
+// device pass.
+#if defined(__CUDACC__)
+#define XSF_CUDA_COMPILATION
+#endif
+
+#ifndef XSF_CUDA_COMPILATION
 
 #include <algorithm>
 #include <array>
@@ -72,8 +79,8 @@
 #define M_SQRT1_2 0.707106781186547524401
 #endif
 
-#if defined(__CUDACC__) || defined(__HIPCC__)
-#if defined(__CUDACC__)
+#if defined(XSF_CUDA_COMPILATION) || defined(__HIPCC__)
+#if defined(XSF_CUDA_COMPILATION)
 #include <cuda/std/array>
 #include <cuda/std/cmath>
 #include <cuda/std/cstddef>
@@ -108,7 +115,7 @@
 
 namespace xsf::cxx {
 
-#if defined(__CUDACC__)
+#if defined(XSF_CUDA_COMPILATION)
 
 using cuda::std::ptrdiff_t;
 using cuda::std::size_t;
@@ -252,7 +259,7 @@ using void_t = std::void_t<Ts...>;
 
 #endif
 
-#if defined(__CUDACC__)
+#if defined(XSF_CUDA_COMPILATION)
 template <typename T>
 using numeric_limits = cuda::std::numeric_limits<T>;
 #else
@@ -739,7 +746,7 @@ XSF_HOST_DEVICE T imag(const complex<T> &z) {
 
 template <typename T>
 XSF_HOST_DEVICE T abs(const complex<T> &z) {
-#if defined(__CUDACC__)
+#if defined(XSF_CUDA_COMPILATION)
     return thrust::abs(z);
 #else
     return std::abs(z);
@@ -748,7 +755,7 @@ XSF_HOST_DEVICE T abs(const complex<T> &z) {
 
 template <typename T>
 XSF_HOST_DEVICE complex<T> exp(const complex<T> &z) {
-#if defined(__CUDACC__)
+#if defined(XSF_CUDA_COMPILATION)
     return thrust::exp(z);
 #else
     return std::exp(z);
@@ -757,7 +764,7 @@ XSF_HOST_DEVICE complex<T> exp(const complex<T> &z) {
 
 template <typename T>
 XSF_HOST_DEVICE complex<T> log(const complex<T> &z) {
-#if defined(__CUDACC__)
+#if defined(XSF_CUDA_COMPILATION)
     return thrust::log(z);
 #else
     return std::log(z);
@@ -766,7 +773,7 @@ XSF_HOST_DEVICE complex<T> log(const complex<T> &z) {
 
 template <typename T>
 XSF_HOST_DEVICE T norm(const complex<T> &z) {
-#if defined(__CUDACC__)
+#if defined(XSF_CUDA_COMPILATION)
     return thrust::norm(z);
 #else
     return std::norm(z);
@@ -775,7 +782,7 @@ XSF_HOST_DEVICE T norm(const complex<T> &z) {
 
 template <typename T>
 XSF_HOST_DEVICE complex<T> sqrt(const complex<T> &z) {
-#if defined(__CUDACC__)
+#if defined(XSF_CUDA_COMPILATION)
     return thrust::sqrt(z);
 #else
     return std::sqrt(z);
@@ -784,7 +791,7 @@ XSF_HOST_DEVICE complex<T> sqrt(const complex<T> &z) {
 
 template <typename T>
 XSF_HOST_DEVICE complex<T> conj(const complex<T> &z) {
-#if defined(__CUDACC__)
+#if defined(XSF_CUDA_COMPILATION)
     return thrust::conj(z);
 #else
     return std::conj(z);
@@ -793,7 +800,7 @@ XSF_HOST_DEVICE complex<T> conj(const complex<T> &z) {
 
 template <typename T>
 XSF_HOST_DEVICE complex<T> pow(const complex<T> &x, int y) {
-#if defined(__CUDACC__)
+#if defined(XSF_CUDA_COMPILATION)
     return thrust::pow(x, y);
 #else
     return std::pow(x, y);
@@ -802,7 +809,7 @@ XSF_HOST_DEVICE complex<T> pow(const complex<T> &x, int y) {
 
 template <typename T>
 XSF_HOST_DEVICE complex<T> pow(const complex<T> &x, const complex<T> &y) {
-#if defined(__CUDACC__)
+#if defined(XSF_CUDA_COMPILATION)
     return thrust::pow(x, y);
 #else
     return std::pow(x, y);
@@ -811,7 +818,7 @@ XSF_HOST_DEVICE complex<T> pow(const complex<T> &x, const complex<T> &y) {
 
 template <typename T>
 XSF_HOST_DEVICE complex<T> pow(const complex<T> &x, const T &y) {
-#if defined(__CUDACC__)
+#if defined(XSF_CUDA_COMPILATION)
     return thrust::pow(x, y);
 #else
     return std::pow(x, y);
@@ -820,7 +827,7 @@ XSF_HOST_DEVICE complex<T> pow(const complex<T> &x, const T &y) {
 
 template <typename T>
 XSF_HOST_DEVICE complex<T> pow(const T &x, const complex<T> &y) {
-#if defined(__CUDACC__)
+#if defined(XSF_CUDA_COMPILATION)
     return thrust::pow(x, y);
 #else
     return std::pow(x, y);
@@ -829,7 +836,7 @@ XSF_HOST_DEVICE complex<T> pow(const T &x, const complex<T> &y) {
 
 } // namespace xsf::cxx
 
-#ifdef __CUDACC__
+#ifdef XSF_CUDA_COMPILATION
 
 // Fallback to global namespace for functions unsupported on NVRTC Jit
 #ifdef _LIBCUDACXX_COMPILER_NVRTC
@@ -838,7 +845,7 @@ XSF_HOST_DEVICE complex<T> pow(const T &x, const complex<T> &y) {
 
 #endif
 
-#ifdef __CUDACC__
+#ifdef XSF_CUDA_COMPILATION
 #define XSF_ASSERT(a)
 #else
 #ifdef DEBUG
@@ -848,7 +855,7 @@ XSF_HOST_DEVICE complex<T> pow(const T &x, const complex<T> &y) {
 #endif
 #endif
 
-#ifndef __CUDACC__
+#ifndef XSF_CUDA_COMPILATION
 
 namespace xsf {
 
@@ -904,4 +911,4 @@ using complex = complex_type_t<T>;
 
 } // namespace xsf
 
-#endif // __CUDACC__
+#endif // XSF_CUDA_COMPILATION
