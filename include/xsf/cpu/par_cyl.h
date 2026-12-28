@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../error.h"
+#include "../trig.h"
 #include "specfun/specfun.h"
 
 namespace xsf {
@@ -157,7 +158,8 @@ namespace detail {
         // Routine called : GAMMA2 for computing Г(x)
         // ===================================================
 
-        T a0, fac, g1, ga0, gm, gw, r, r1, sq2, sv, sv0, v1, vb0, vm, pv;
+        // double, as gamma2 can overflow float
+        double a0, g1, ga0, gm, gw, r, r1, sc, sq2, ss, sv0, v1, vb0, vm, pv;
 
         const T eps = 1.0e-15;
         const T pi = 3.141592653589793;
@@ -176,22 +178,23 @@ namespace detail {
         } else {
             sq2 = sqrt(2.0);
             a0 = pow(2.0, -0.5 * va) * ep / (2.0 * pi);
-            sv = sin(-(va + 0.5) * pi);
+            // 1 - cos(pi * va) and 1 + cos(pi * va), without cancellation near integer va
+            ss = 2.0 * sinpi(0.5 * va) * sinpi(0.5 * va);
+            sc = 2.0 * cospi(0.5 * va) * cospi(0.5 * va);
             v1 = -0.5 * va;
             g1 = specfun::gamma2(v1);
-            pv = (sv + 1.0) * g1;
+            pv = ss * g1;
             r = 1.0;
-            fac = 1.0;
 
             for (int m = 1; m <= 250; m++) {
                 vm = 0.5 * (m - va);
                 gm = specfun::gamma2(vm);
                 r = r * sq2 * x / m;
-                fac = -fac;
-                gw = fac * sv + 1.0;
+                gw = m % 2 == 0 ? ss : sc;
                 r1 = gw * r * gm;
                 pv += r1;
-                if ((fabs(r1 / pv) < eps) && (gw != 0.0)) {
+                // near integer va, every other term is tiny
+                if ((fabs(r1 / pv) < eps) && (gw > 0.5)) {
                     break;
                 }
             }
