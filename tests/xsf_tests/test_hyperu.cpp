@@ -234,3 +234,31 @@ TEST_CASE("hyperu x == 0 and b > 1", "[hyperu][xsf_tests]") {
     REQUIRE(xsf::hyperu(-3.0, 1e306, 0.0) == -inf);
     REQUIRE(xsf::hyperu(-2147483648.5, 2.0, 0.0) == -inf);
 }
+
+TEST_CASE("hyperu integer b - a", "[hyperu][xsf_tests]") {
+    // Regression test: the small-x series rounded `1 + a - b` in two different ways.
+    // The last case is where the series for large x would cancel.
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    for a, b, x in [(3.07, 4.07, 38.94), (3.28, 5.28, 42.33), (-1.162, -0.162, 45.2), (-8.5, -1.5, 9.0)]:
+        print(f"hyperu({a!r}, {b!r}, {x!r}) = {float(mpmath.hyperu(a, b, x))!r}")
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<double, double, double, double>;
+    auto [a, b, x, desired] = GENERATE(
+        test_case{3.07, 4.07, 38.94, 1.3106430899843831e-05}, test_case{3.28, 5.28, 42.33, 4.977433691834955e-06},
+        test_case{-1.162, -0.162, 45.2, 83.80517962169074}, test_case{-8.5, -1.5, 9.0, 839500.453125}
+    );
+
+    const double out = xsf::hyperu(a, b, x);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 1e-14;
+    CAPTURE(a, b, x, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
