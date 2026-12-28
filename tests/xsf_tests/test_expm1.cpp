@@ -1,6 +1,6 @@
 #include "../testing_utils.h"
 
-#include <xsf/cpu/exp.h>
+#include <xsf/exp.h>
 
 TEST_CASE("expm1 complex where exp(Re(z)) overflows", "[expm1][xsf_tests]") {
     // Regression test for complex expm1 where e^Re(z) overflows

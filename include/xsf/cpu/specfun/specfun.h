@@ -71,8 +71,8 @@
 #pragma once
 
 #include "../../config.h"
+#include "../../exp.h"
 #include "../../numbers.h"
-#include "../exp.h"
 #include <memory>
 
 namespace xsf {

@@ -1127,3 +1127,150 @@ class TestCuPy:
         )
         assert out.dtype == dtype
         np.testing.assert_allclose(out, desired, rtol=16 * np.finfo(dtype).eps)
+
+    @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("expm1")
+    )
+    def test_expm1(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        expm1 = cupy._core.create_ufunc(
+            "cupyx_scipy_special_expm1",
+            ("f->f", "d->d", "F->F", "D->D"),
+            "out0 = xsf::expm1(in0)",
+            preamble=get_preamble("xsf/exp.h"),
+        )
+
+        x = get_cols_as_cupy(input_path)
+        out = cupy.asnumpy(expm1(x))
+
+        desired = get_cols_as_numpy(output_path)
+        rtol = get_cols_as_numpy(tol_path)
+        assert np.all(
+            extended_relative_error(out, desired) <= self._adjust_tol(rtol)
+        )
+
+    @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("exp2")
+    )
+    def test_exp2(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        exp2 = cupy._core.create_ufunc(
+            "cupyx_scipy_special_exp2",
+            ("f->f", "d->d"),
+            "out0 = xsf::exp2(in0)",
+            preamble=get_preamble("xsf/exp.h"),
+        )
+
+        x = get_cols_as_cupy(input_path)
+        out = cupy.asnumpy(exp2(x))
+
+        desired = get_cols_as_numpy(output_path)
+        rtol = get_cols_as_numpy(tol_path)
+        assert np.all(
+            extended_relative_error(out, desired) <= self._adjust_tol(rtol)
+        )
+
+    @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("exp10")
+    )
+    def test_exp10(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        exp10 = cupy._core.create_ufunc(
+            "cupyx_scipy_special_exp10",
+            ("f->f", "d->d"),
+            "out0 = xsf::exp10(in0)",
+            preamble=get_preamble("xsf/exp.h"),
+        )
+
+        x = get_cols_as_cupy(input_path)
+        out = cupy.asnumpy(exp10(x))
+
+        desired = get_cols_as_numpy(output_path)
+        rtol = get_cols_as_numpy(tol_path)
+        assert np.all(
+            extended_relative_error(out, desired) <= self._adjust_tol(rtol)
+        )
+
+    @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("log1p")
+    )
+    def test_log1p(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        log1p = cupy._core.create_ufunc(
+            "cupyx_scipy_special_log1p",
+            ("f->f", "d->d", "F->F", "D->D"),
+            "out0 = xsf::log1p(in0)",
+            preamble=get_preamble("xsf/log.h"),
+        )
+
+        x = get_cols_as_cupy(input_path)
+        out = cupy.asnumpy(log1p(x))
+
+        desired = get_cols_as_numpy(output_path)
+        rtol = get_cols_as_numpy(tol_path)
+        assert np.all(
+            extended_relative_error(out, desired) <= self._adjust_tol(rtol)
+        )
+
+    @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("log1pmx")
+    )
+    def test_log1pmx(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        log1pmx = cupy._core.create_ufunc(
+            "cupyx_scipy_special_log1pmx",
+            ("f->f", "d->d"),
+            "out0 = xsf::log1pmx(in0)",
+            preamble=get_preamble("xsf/log.h"),
+        )
+
+        x = get_cols_as_cupy(input_path)
+        out = cupy.asnumpy(log1pmx(x))
+
+        desired = get_cols_as_numpy(output_path)
+        rtol = get_cols_as_numpy(tol_path)
+        assert np.all(
+            extended_relative_error(out, desired) <= self._adjust_tol(rtol)
+        )
+
+    @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("xlogy")
+    )
+    def test_xlogy(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        xlogy = cupy._core.create_ufunc(
+            "cupyx_scipy_special_xlogy",
+            ("ff->f", "dd->d", "FF->F", "DD->D"),
+            "out0 = xsf::xlogy(in0, in1)",
+            preamble=get_preamble("xsf/log.h"),
+        )
+
+        x, y = get_cols_as_cupy(input_path)
+        out = cupy.asnumpy(xlogy(x, y))
+
+        desired = get_cols_as_numpy(output_path)
+        rtol = get_cols_as_numpy(tol_path)
+        assert np.all(
+            extended_relative_error(out, desired) <= self._adjust_tol(rtol)
+        )
+
+    @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("xlog1py")
+    )
+    def test_xlog1py(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        xlog1py = cupy._core.create_ufunc(
+            "cupyx_scipy_special_xlog1py",
+            ("ff->f", "dd->d", "FF->F", "DD->D"),
+            "out0 = xsf::xlog1py(in0, in1)",
+            preamble=get_preamble("xsf/log.h"),
+        )
+
+        x, y = get_cols_as_cupy(input_path)
+        out = cupy.asnumpy(xlog1py(x, y))
+
+        desired = get_cols_as_numpy(output_path)
+        rtol = get_cols_as_numpy(tol_path)
+        assert np.all(
+            extended_relative_error(out, desired) <= self._adjust_tol(rtol)
+        )

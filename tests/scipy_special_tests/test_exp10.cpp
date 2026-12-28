@@ -1,6 +1,6 @@
 #include "../testing_utils.h"
 
-#include <xsf/cpu/exp.h>
+#include <xsf/exp.h>
 
 namespace fs = std::filesystem;
 
