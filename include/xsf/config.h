@@ -1,10 +1,14 @@
 #pragma once
 
-// Defined in both the host and device passes when compiling CUDA code. Use it
-// to select types and headers. XSF_TARGET_CUDA, below, is only defined in the
-// device pass.
+// Defined in both the host and device passes when compiling CUDA or HIP code.
+// Use them to select types and headers. XSF_TARGET_CUDA and XSF_TARGET_HIP,
+// below, are only defined in the device pass.
 #if defined(__CUDACC__)
 #define XSF_CUDA_COMPILATION
+#endif
+
+#if defined(__HIPCC__)
+#define XSF_HIP_COMPILATION
 #endif
 
 #ifndef XSF_CUDA_COMPILATION
@@ -79,7 +83,7 @@
 #define M_SQRT1_2 0.707106781186547524401
 #endif
 
-#if defined(XSF_CUDA_COMPILATION) || defined(__HIPCC__)
+#if defined(XSF_CUDA_COMPILATION) || defined(XSF_HIP_COMPILATION)
 #if defined(XSF_CUDA_COMPILATION)
 #include <cuda/std/array>
 #include <cuda/std/cmath>
