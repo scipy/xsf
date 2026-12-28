@@ -8,13 +8,24 @@
 
 namespace {
 
-constexpr double rtol = 1e-4;
+constexpr double rtol = 1e-6;
 
 void check_close(float output, double expected) {
     auto error = std::abs(static_cast<double>(output) - expected);
-    auto tol = rtol * std::abs(expected) + 1e-6;
+    auto tol = rtol * std::abs(expected);
     CAPTURE(output, expected, error, tol);
     REQUIRE(error <= tol);
+}
+
+// Checks a float overload with two outputs against the double version, called with the same arguments.
+template <typename FF, typename FD, typename... Args>
+void check_two_outputs(FF f_float, FD f_double, Args... args) {
+    float out1, out2;
+    double out1_d, out2_d;
+    f_float(static_cast<float>(args)..., out1, out2);
+    f_double(static_cast<double>(static_cast<float>(args))..., out1_d, out2_d);
+    check_close(out1, out1_d);
+    check_close(out2, out2_d);
 }
 
 } // namespace
@@ -32,38 +43,27 @@ TEST_CASE("spheroidal characteristic values for float", "[sphd_wave][float][xsf_
 }
 
 TEST_CASE("spheroidal wave functions for float", "[sphd_wave][float][xsf_tests]") {
+    using F = void (*)(float, float, float, float, float &, float &);
+    using D = void (*)(double, double, double, double, double &, double &);
+    using FCV = void (*)(float, float, float, float, float, float &, float &);
+    using DCV = void (*)(double, double, double, double, double, double &, double &);
+
     const double m = 1.0, n = 2.0, c = 1.5;
-    const float mf = 1.0f, nf = 2.0f, cf = 1.5f;
-    float ff, fd;
-    double df, dd;
+    const double prolate_cv = xsf::prolate_segv(m, n, c);
+    const double oblate_cv = xsf::oblate_segv(m, n, c);
 
-    xsf::prolate_aswfa_nocv(mf, nf, cf, 0.5f, ff, fd);
-    xsf::prolate_aswfa_nocv(m, n, c, 0.5, df, dd);
-    check_close(ff, df);
-    check_close(fd, dd);
+    check_two_outputs<F, D>(xsf::prolate_aswfa_nocv, xsf::prolate_aswfa_nocv, m, n, c, 0.5);
+    check_two_outputs<F, D>(xsf::oblate_aswfa_nocv, xsf::oblate_aswfa_nocv, m, n, c, 0.5);
+    check_two_outputs<FCV, DCV>(xsf::prolate_aswfa, xsf::prolate_aswfa, m, n, c, prolate_cv, 0.5);
+    check_two_outputs<FCV, DCV>(xsf::oblate_aswfa, xsf::oblate_aswfa, m, n, c, oblate_cv, 0.5);
 
-    xsf::oblate_aswfa_nocv(mf, nf, cf, 0.5f, ff, fd);
-    xsf::oblate_aswfa_nocv(m, n, c, 0.5, df, dd);
-    check_close(ff, df);
-    check_close(fd, dd);
+    check_two_outputs<F, D>(xsf::prolate_radial1_nocv, xsf::prolate_radial1_nocv, m, n, c, 1.5);
+    check_two_outputs<F, D>(xsf::prolate_radial2_nocv, xsf::prolate_radial2_nocv, m, n, c, 1.5);
+    check_two_outputs<FCV, DCV>(xsf::prolate_radial1, xsf::prolate_radial1, m, n, c, prolate_cv, 1.5);
+    check_two_outputs<FCV, DCV>(xsf::prolate_radial2, xsf::prolate_radial2, m, n, c, prolate_cv, 1.5);
 
-    xsf::prolate_radial1_nocv(mf, nf, cf, 1.5f, ff, fd);
-    xsf::prolate_radial1_nocv(m, n, c, 1.5, df, dd);
-    check_close(ff, df);
-    check_close(fd, dd);
-
-    xsf::prolate_radial2_nocv(mf, nf, cf, 1.5f, ff, fd);
-    xsf::prolate_radial2_nocv(m, n, c, 1.5, df, dd);
-    check_close(ff, df);
-    check_close(fd, dd);
-
-    xsf::oblate_radial1_nocv(mf, nf, cf, 1.5f, ff, fd);
-    xsf::oblate_radial1_nocv(m, n, c, 1.5, df, dd);
-    check_close(ff, df);
-    check_close(fd, dd);
-
-    xsf::oblate_radial2_nocv(mf, nf, cf, 1.5f, ff, fd);
-    xsf::oblate_radial2_nocv(m, n, c, 1.5, df, dd);
-    check_close(ff, df);
-    check_close(fd, dd);
+    check_two_outputs<F, D>(xsf::oblate_radial1_nocv, xsf::oblate_radial1_nocv, m, n, c, 1.5);
+    check_two_outputs<F, D>(xsf::oblate_radial2_nocv, xsf::oblate_radial2_nocv, m, n, c, 1.5);
+    check_two_outputs<FCV, DCV>(xsf::oblate_radial1, xsf::oblate_radial1, m, n, c, oblate_cv, 1.5);
+    check_two_outputs<FCV, DCV>(xsf::oblate_radial2, xsf::oblate_radial2, m, n, c, oblate_cv, 1.5);
 }
