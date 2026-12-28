@@ -93,8 +93,9 @@
 #include <cuda/std/tuple>
 #include <cuda/std/type_traits>
 #include <cuda/std/utility>
-// Under NVRTC (e.g. CuPy), the caller must provide thrust::complex before
-// including this header.
+// NVRTC does not support Thrust headers, so the caller must provide
+// thrust::complex before including this header (CuPy ships its own).
+// See "Bundled Headers" in https://docs.nvidia.com/cuda/nvrtc/index.html for details.
 #ifndef __CUDACC_RTC__
 #include <thrust/complex.h>
 #endif
