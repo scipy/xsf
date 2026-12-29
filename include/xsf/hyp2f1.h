@@ -498,6 +498,20 @@ namespace detail {
     hyp2f1_transform2_limiting_case(double a, double b, double c, double m, cxx::complex<double> z) {
         /* 1 / z transform in limiting case where a - b approaches a non-negative integer m. Negative integer case
          * can be handled by swapping a and b. */
+
+        /* If c - a is a negative integer up to rounding errors, use the polynomial of Euler's transformation
+         * (DLMF 15.8.1), because the series below would multiply poles by zeros. */
+        const double n_round = cxx::round(c - a);
+        if (n_round < 0 && (cxx::abs(c - a - n_round) < hyp2f1_EPS || c - b == cxx::round(c - b))) {
+            // Sum it backwards and include (1 - z)^(c - a), so that it doesn't overflow for large z.
+            const cxx::complex<double> w = 1.0 / (1.0 - z);
+            cxx::complex<double> w_pow = 1.0, sum = 1.0;
+            for (double k = -n_round - 1; k >= 0; k--) {
+                w_pow *= w;
+                sum = w_pow + (n_round + k) * (c - b + k) / ((k + 1) * (c + k)) * (z * w) * sum;
+            }
+            return cxx::pow(1.0 - z, -b) * sum;
+        }
         auto series_generator1 = Hyp2f1Transform2LimitFinitePartGenerator(b, c, m, z);
         cxx::complex<double> result = cephes::Gamma(c) * cephes::rgamma(a) * cxx::pow(-z, -b);
         result *=
