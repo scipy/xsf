@@ -37,3 +37,32 @@ TEST_CASE("cephes::hyp2f1 with large c", "[cephes::hyp2f1][xsf_tests]") {
     REQUIRE(std::isnan(xsf::cephes::hyp2f1(1e17, 0.5, 1e17, nan)));
     REQUIRE(xsf::cephes::hyp2f1(1e17 - 1e7, 1e7 + 0.5, 1e17, 0.5) == inf);
 }
+
+TEST_CASE("cephes::hyp2f1 with x <= -1 and integer c - a or c - b", "[cephes::hyp2f1][xsf_tests]") {
+    // Regression test: if c - a or c - b was a negative integer up to rounding, a diverging series was summed.
+
+    /*
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    for a, b, c, x in [
+        (0.8, -2.1, -6.1, -1.7), (9.3, -0.2, 2.3, -1.19), (6.6, -6.3, 3.6, -1), (-1e-14, -52.5, 1, -1.01),
+        (87.1, 87.10000000000001, 43.1, -1.41)
+    ]:
+        print(float(mpmath.hyp2f1(a, b, c, x)))
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<double, double, double, double, double>;
+    auto [a, b, c, x, desired] = GENERATE(
+        test_case{0.8, -2.1, -6.1, -1.7, 0.6677246167869558}, test_case{9.3, -0.2, 2.3, -1.19, 1.4479648673622123},
+        test_case{6.6, -6.3, 3.6, -1.0, 420.02766602025594}, test_case{-1e-14, -52.5, 1.0, -1.01, -2.1997841373970277},
+        test_case{87.1, 87.10000000000001, 43.1, -1.41, -6.115388477589435e-55}
+    );
+
+    const double out = xsf::cephes::hyp2f1(a, b, c, x);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 1e-13;
+    CAPTURE(a, b, c, x, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
