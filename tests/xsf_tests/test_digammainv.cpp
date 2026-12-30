@@ -64,7 +64,7 @@ TEST_CASE("random_inputs", "[digammainv][xsf_tests]") {
 
 TEST_CASE("gh-361", "[digammainv][xsf_tests]") {
     // gh-361 reported that digammainv yielded nan for certain inputs
-    const double y = 9.220027678716601;
+    const double y = GENERATE(9.220027678716601, 16.0);
     const double x = xsf::digammainv(y);
     const double y_check = xsf::cephes::psi(x);
     CAPTURE(y, x, y_check);

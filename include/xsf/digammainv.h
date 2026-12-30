@@ -34,8 +34,9 @@ namespace detail {
     XSF_HOST_DEVICE inline double digammainv_newton_raphson(double x, double y) {
         auto [res, status] = find_root_newton(digammainv_root_functor{y}, x);
         if (status == NewtonRootFinderStatus::MAX_ITERATIONS_EXCEEDED) {
-            set_error("digammainv", SF_ERROR_NO_RESULT, NULL);
-            return cxx::numeric_limits<double>::quiet_NaN();
+            // Rounding errors can keep the iterates moving around the root
+            set_error("digammainv", SF_ERROR_LOSS, NULL);
+            return res;
         }
         if (status == NewtonRootFinderStatus::DERIVATIVE_ZERO) {
             set_error("digammainv", SF_ERROR_SINGULAR, NULL);
