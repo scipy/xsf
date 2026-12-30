@@ -847,6 +847,10 @@ T cyl_bessel_ke(T v, T x) {
     }
 
     T w = std::abs(v);
+    if (x > 2 && (w == 0 || w == 1)) {
+        // faster and more accurate than AMOS here
+        return static_cast<T>(w == 0 ? cephes::k0e(x) : cephes::k1e(x));
+    }
     if (w > 1 && !std::isnan(x)) {
         // call AMOS directly, so no overflow error is reported if the recurrence recovers
         std::complex<double> cy;
@@ -1204,6 +1208,10 @@ T cyl_bessel_k(T v, T z) {
     }
 
     T w = std::abs(v);
+    if (z > 2 && z < 700 && (w == 0 || w == 1)) {
+        // faster and more accurate than AMOS here
+        return static_cast<T>(w == 0 ? cephes::k0(z) : cephes::k1(z));
+    }
     if (w > 1 && !std::isnan(z)) {
         // call AMOS directly, so no overflow error is reported if the recurrence recovers
         std::complex<double> cy;
