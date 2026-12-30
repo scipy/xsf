@@ -4262,8 +4262,8 @@ namespace specfun {
         }
         vx = v;
         mx = m;
-        // DLMF 14.9.5
-        if (v < 0) {
+        // DLMF 14.9.5. For -0.5 <= v < 0, -v - 1 would round.
+        if (v < -0.5) {
             vx = -vx - 1.0;
         }
         neg_m = 0;
@@ -4292,10 +4292,10 @@ namespace specfun {
             pmv = lpmv0(vx, mx, x);
         }
         if ((neg_m != 0) && std::isfinite(pmv)) {
-            // DLMF 14.9.3. For vx < mx - 1, g1 can lose all digits next to a pole.
+            // DLMF 14.9.3. For vx < mx, g1 can lose all digits next to a pole.
             g1 = gamma2(vx - mx + 1);
             g2 = gamma2(vx + mx + 1);
-            if (std::isfinite(g2) && vx >= mx - 1) {
+            if (std::isfinite(g2) && vx >= mx) {
                 pmv = pmv * g1 / g2 * pow(-1, mx);
             } else {
                 // g1 / g2 = 1 / ((vx - mx + 1) ... (vx + mx)), divided out one factor at a time
@@ -4410,7 +4410,7 @@ namespace specfun {
                     pv0 = -vs * r2 / m * s0;
                 }
 
-                pa = 2.0 * (psi_spec(v + 1.0) + el) + pi * cospi(v) / sinpi(v) - 1.0 / v;
+                pa = 2.0 * (psi_spec(v) + el) + pi * cospi(v) / sinpi(v) + 1.0 / v;
                 s1 = 0.0;
                 for (j = 1; j <= m; j++) {
                     s1 += (j * j + v * v) / (j * (j - v) * (j + v));
