@@ -4250,14 +4250,11 @@ namespace specfun {
 
         int mx, neg_m, nv, j;
         double vx, pmv, v0, p0, p1, g1, g2;
-        if ((x == -1.0) && (v != (int)v)) {
-            if (m == 0) {
-                double vs = sin(v * M_PI) / (v * M_PI);
-                pmv = (vs > 0) ? -1e300 : 1e300;
-            } else {
-                pmv = 1e300;
-            }
-            return pmv;
+        if ((x == -1.0) && (v != floor(v))) {
+            // For v >= 0, the sign of -sin(pi*v), and for m < 0 (DLMF 14.9.3) that of
+            // -(-1)^m * sin(pi*v) * Gamma(v + m + 1). If v + m + 1 < 0, the signs cancel.
+            v0 = ceil(fmax(v, -v - 1.0)) + fmin(m, 0);
+            return 1e300 * (v0 < 0.0 ? 1.0 : 1.0 - 2.0 * fmod(v0, 2.0));
         }
         vx = v;
         mx = m;
