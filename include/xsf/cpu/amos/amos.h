@@ -2552,7 +2552,15 @@ namespace amos {
             return 0;
         }
 
-        nz2 = besh(z, fnu, kode, 2, n, cwrk.get(), ierr);
+        if (xx > 0.0 && yy == 0.0) {
+            // H2 = conj(H1), DLMF 10.11.9
+            nz2 = nz1;
+            for (i = 0; i < n; i++) {
+                cwrk[i] = std::conj(cy[i]);
+            }
+        } else {
+            nz2 = besh(z, fnu, kode, 2, n, cwrk.get(), ierr);
+        }
         if ((*ierr != 0) && (*ierr != 3)) {
             return 0;
         }
