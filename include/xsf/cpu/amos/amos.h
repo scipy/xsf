@@ -4621,7 +4621,7 @@ namespace amos {
         std::complex<double> tfn, t2, w, w2, za, zb, zc, zeta, zth;
         double ang, atol, aw2, azth, btol, fn13, fn23, pp, rfn13;
         double rfnu, rfnu2, wi, wr, zci, zcr, zetai, zetar, zthi;
-        double zthr, asumr, asumi, bsumr, bsumi, test, ac;
+        double zthr, bsumr, bsumi, test, ac;
         double ex1 = 1. / 3.;
         double ex2 = 2. / 3.;
         double thpi = 4.71238898038468986;
@@ -4872,9 +4872,7 @@ namespace amos {
                         suma += cr[jr - 1] * up[ju - 1];
                     }
                     *asum += suma;
-                    asumr = std::real(*asum);
-                    asumi = std::imag(*asum);
-                    test = std::fabs(asumr) + std::fabs(asumi);
+                    test = std::fabs(std::real(suma)) + std::fabs(std::imag(suma));
                     if ((pp < tol) && (test < tol)) {
                         ias = 1;
                     }
@@ -4887,10 +4885,8 @@ namespace amos {
                         sumb += dr[jr - 1] * up[ju - 1];
                     }
                     *bsum += sumb;
-                    bsumr = std::real(*bsum);
-                    bsumi = std::imag(*bsum);
-                    test = std::fabs(bsumr) + std::fabs(bsumi);
-                    if ((pp < tol) && (test < tol)) {
+                    test = std::fabs(std::real(sumb)) + std::fabs(std::imag(sumb));
+                    if ((pp < btol) && (test < btol)) {
                         ibs = 1;
                     }
                 }
@@ -5155,7 +5151,7 @@ namespace amos {
         // CHECK FOR UNDERFLOW AND OVERFLOW ON FIRST MEMBER
         //
         fn = std::fmax(fnu, 1.0);
-        unhj(zn, fn, 0, tol, &phi, &arg, &zeta1, &zeta2, &asum, &bsum);
+        unhj(zn, fn, 1, tol, &phi, &arg, &zeta1, &zeta2, &asum, &bsum);
         if (kode != 1) {
             cfn = fnu;
             s1 = -zeta1 + cfn * (cfn / (zb + zeta2));
