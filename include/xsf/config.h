@@ -24,6 +24,7 @@
 #include <iterator>
 #include <limits>
 #include <math.h>
+#include <numeric>
 #include <tuple>
 #include <type_traits>
 #include <utility>
@@ -90,6 +91,7 @@
 #include <cuda/std/cstddef>
 #include <cuda/std/cstdint>
 #include <cuda/std/limits>
+#include <cuda/std/numeric>
 #include <cuda/std/tuple>
 #include <cuda/std/type_traits>
 #include <cuda/std/utility>
@@ -122,6 +124,8 @@ namespace xsf::cxx {
 
 #if defined(XSF_CUDA_COMPILATION)
 
+using cuda::std::gcd;
+using cuda::std::lcm;
 using cuda::std::ptrdiff_t;
 using cuda::std::size_t;
 using cuda::std::uint64_t;
@@ -194,6 +198,8 @@ using void_t = cuda::std::void_t<Ts...>;
 
 #else
 
+using std::gcd;
+using std::lcm;
 using std::ptrdiff_t;
 using std::size_t;
 using std::uint64_t;
