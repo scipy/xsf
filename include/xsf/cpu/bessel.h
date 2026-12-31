@@ -796,6 +796,14 @@ T cyl_bessel_ie(T v, T x) {
         return std::numeric_limits<T>::quiet_NaN();
     }
 
+    // AMOS loses digits, except for small integer v, and for large x (DLMF 10.40.1).
+    const double w = std::abs(v), y = std::abs(x);
+    const bool amos_accurate = (w <= 4 && w == floor(w)) || (y >= 22 && w * w <= 2 * y);
+    if (!amos_accurate && w <= 50 && y > 1e-4 && y < 700) {
+        // iv can't underflow or overflow here
+        return static_cast<T>(cephes::iv(v, x) * std::exp(-y));
+    }
+
     return std::real(cyl_bessel_ie(v, std::complex(x)));
 }
 
