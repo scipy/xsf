@@ -1,6 +1,7 @@
 #include "../testing_utils.h"
 
 #include <xsf/cephes/hyp2f1.h>
+#include <xsf/hyp2f1.h>
 
 TEST_CASE("cephes::hyp2f1 with b == -a", "[cephes::hyp2f1][xsf_tests]") {
     // Regression test for gh-460 (https://github.com/scipy/xsf/issues/460):
@@ -36,4 +37,36 @@ TEST_CASE("cephes::hyp2f1 with large c", "[cephes::hyp2f1][xsf_tests]") {
     const double inf = std::numeric_limits<double>::infinity();
     REQUIRE(std::isnan(xsf::cephes::hyp2f1(1e17, 0.5, 1e17, nan)));
     REQUIRE(xsf::cephes::hyp2f1(1e17 - 1e7, 1e7 + 0.5, 1e17, 0.5) == inf);
+}
+
+TEST_CASE("hyp2f1 complex with c - a near a negative integer", "[hyp2f1][xsf_tests]") {
+    // Regression test: the 1/z transform was wrong when c - a was within rounding of a negative integer.
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    cases = [(5.9, -4.1, 2.9, -0.81 - 1.86j), (22.1, 2.1, 9.1, 2 + 1j), (-5.7, -7.7, -8.7, 2 + 1j)]
+    cases += [(1.0000000000000002, -1e-16, 1e-25, -1e300 + 0j)]
+    for a, b, c, z in cases:
+        print(f"hyp2f1({a}, {b}, {c}, {z}) = {complex(mpmath.hyp2f1(a, b, c, z))!r}")
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<double, double, double, std::complex<double>, std::complex<double>>;
+    auto [a, b, c, z, desired] = GENERATE(
+        test_case{5.9, -4.1, 2.9, {-0.81, -1.86}, {-266.355813689049, -173.81144639377175}},
+        test_case{22.1, 2.1, 9.1, {2.0, 1.0}, {0.020485834823733656, -0.021199046788637745}},
+        test_case{-5.7, -7.7, -8.7, {2.0, 1.0}, {1.876734302222276, 1.4394035169265142}},
+        // c - b is tiny, and large powers of z would overflow
+        test_case{1.0000000000000002, -1e-16, 1e-25, {-1e300, 0.0}, {1000000001.000069, 0.0}}
+    );
+
+    const std::complex<double> out = xsf::hyp2f1(a, b, c, z);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 1e-11;
+    CAPTURE(a, b, c, z, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
 }
