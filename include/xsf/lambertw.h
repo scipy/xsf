@@ -20,9 +20,6 @@
  https://web.archive.org/web/20230504171447/https://mpmath.org/doc/current/functions/powers.html#lambert-w-function
  * [4] Corless and Jeffrey, "The Lambert W Function".
  https://www.uwo.ca/apmaths/faculty/jeffrey/pdfs/pcam0143_proof_2.pdf
-
- * TODO: use a series expansion when extremely close to the branch point
- * at `-1/e` and make sure that the proper branch is chosen there.
  */
 
 /* The real version implements the "high precision" method described in [1], which
@@ -76,6 +73,7 @@ namespace detail {
     namespace lambertw_real {
 
         constexpr double z0 = -0.36787944117144232160;
+        constexpr double z0_lo = 1.2428753672788363e-17; // -1/e - z0
 
         // coefficients for the high-precision method for lambertw(z, k=0)
         constexpr double P1[] = {+7.7365760093772431000E-5, +2.3753035787333611915E-2, +4.8819596813789865043E-1,
@@ -334,6 +332,8 @@ XSF_HOST_DEVICE inline double lambertw(double z, long k, double tol) {
     if (z < z0) {
         return cxx::numeric_limits<double>::quiet_NaN();
     }
+    // z + 1/e, clamped at 0 since z0 < -1/e
+    const double dz = cxx::fmax((z - z0) - z0_lo, 0.0);
 
     if (k == 0) {
         if (cxx::abs(z) < 0.055) {
@@ -342,7 +342,7 @@ XSF_HOST_DEVICE inline double lambertw(double z, long k, double tol) {
             return lambertw_series(z);
         }
         if (z < +2.1820144653320312500) {
-            return cephes::ratevl(cxx::sqrt(z - z0), P1, 8, Q1, 7);
+            return cephes::ratevl(cxx::sqrt(dz), P1, 8, Q1, 7);
         }
         if (z < +4.3246045021497925573E+1) {
             return cephes::ratevl(cxx::sqrt(z - z0), P2, 7, Q2, 7);
@@ -401,7 +401,7 @@ XSF_HOST_DEVICE inline double lambertw(double z, long k, double tol) {
         return cxx::numeric_limits<double>::infinity();
     } else if (k == -1) {
         if (z < -0.3542913309442164) {
-            return cephes::ratevl(cxx::sqrt(z - z0), Pm05, 7, Qm05, 7);
+            return cephes::ratevl(cxx::sqrt(dz), Pm05, 7, Qm05, 7);
         }
         if (z < -1.8872688282289434049E-1) {
             return cephes::ratevl(-z / (cxx::sqrt(z - z0) + x0), Pm1, 7, Qm1, 7);
@@ -475,6 +475,18 @@ XSF_HOST_DEVICE inline cxx::complex<double> lambertw(cxx::complex<double> z, lon
     if (z == 1.0 && k == 0) {
         // Split out this case because the asymptotic series blows up
         return OMEGA;
+    }
+    if (k == 0 || (k == -1 && !cxx::signbit(z.imag())) || (k == 1 && cxx::signbit(z.imag()))) {
+        // Series in p = sqrt(2 (e z + 1)) around the branch point, where k = 0 meets k = -1 above
+        // the cut and k = 1 below it; DLMF 4.13.9_1
+        cxx::complex<double> dz((z.real() - detail::lambertw_real::z0) - detail::lambertw_real::z0_lo, z.imag());
+        const double dz_max = 1e-5;
+        // checking the imaginary part first keeps abs(dz) from overflowing
+        if (cxx::abs(dz.imag()) < dz_max && cxx::abs(dz) < dz_max) {
+            cxx::complex<double> p = cxx::sqrt(2.0 * M_E * dz);
+            double coeffs[] = {-221.0 / 8505, 769.0 / 17280, -43.0 / 540, 11.0 / 72, -1.0 / 3, 1.0, -1.0};
+            return evalpoly(coeffs, 6, k == 0 ? p : -p);
+        }
     }
 
     absz = cxx::abs(z);
