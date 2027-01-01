@@ -1360,3 +1360,37 @@ class TestCuPy:
         assert np.all(
             extended_relative_error(out, desired) <= self._adjust_tol(rtol)
         )
+
+    @pytest.mark.parametrize("dtype", [np.float32, np.float64])
+    def test_gen_harmonic(self, dtype):
+        # Reference values from tests/xsf_tests/test_gen_harmonic.cpp
+        gen_harmonic = cupy._core.create_ufunc(
+            "cupyx_scipy_special_gen_harmonic",
+            ("lf->f", "ld->d"),
+            "out0 = xsf::gen_harmonic(in0, in1)",
+            preamble=get_preamble("xsf/gen_harmonic.h"),
+        )
+
+        n = cupy.asarray([1000, 100, 75, -3])
+        a = cupy.asarray([2.5, 1.0, -1.5, 1.0], dtype=dtype)
+        out = cupy.asnumpy(gen_harmonic(n, a))
+        desired = [1.3414661912046497, 5.187377517639621, 19811.38815892374, np.nan]
+        np.testing.assert_allclose(out, desired, rtol=16 * np.finfo(dtype).eps)
+
+    @pytest.mark.parametrize("dtype", [np.float32, np.float64])
+    def test_normalized_gen_harmonic(self, dtype):
+        # Reference values from tests/xsf_tests/test_gen_harmonic.cpp
+        normalized_gen_harmonic = cupy._core.create_ufunc(
+            "cupyx_scipy_special_normalized_gen_harmonic",
+            ("lllf->f", "llld->d"),
+            "out0 = xsf::normalized_gen_harmonic(in0, in1, in2, in3)",
+            preamble=get_preamble("xsf/gen_harmonic.h"),
+        )
+
+        j = cupy.asarray([1, 10, 1])
+        k = cupy.asarray([2, 12, 2])
+        n = cupy.asarray([3, 16, 1])
+        a = cupy.asarray([1.5, -0.5, 1.25], dtype=dtype)
+        out = cupy.asnumpy(normalized_gen_harmonic(j, k, n, a))
+        desired = [0.8755176866163012, 0.22359306724308234, np.nan]
+        np.testing.assert_allclose(out, desired, rtol=16 * np.finfo(dtype).eps)
