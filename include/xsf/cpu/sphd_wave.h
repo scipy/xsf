@@ -390,4 +390,73 @@ void oblate_radial2(T m, T n, T c, T cv, T x, T &r2f, T &r2d) {
     }
 }
 
+// The float versions are computed in double. The specfun routines use fixed double
+// tolerances: in float the characteristic value bisection never converges, so these
+// functions never returned, and the series lose all accuracy.
+
+namespace detail {
+
+    // Calls the double version `f` of a spheroidal function with two outputs, and casts both to float.
+    template <typename F, typename... Args>
+    void sphd_wave_in_double(F f, float &out1, float &out2, Args... args) {
+        double out1_d, out2_d;
+        f(static_cast<double>(args)..., out1_d, out2_d);
+        out1 = static_cast<float>(out1_d);
+        out2 = static_cast<float>(out2_d);
+    }
+
+} // namespace detail
+
+inline float prolate_segv(float m, float n, float c) { return static_cast<float>(prolate_segv<double>(m, n, c)); }
+
+inline float oblate_segv(float m, float n, float c) { return static_cast<float>(oblate_segv<double>(m, n, c)); }
+
+inline void prolate_aswfa_nocv(float m, float n, float c, float x, float &s1f, float &s1d) {
+    detail::sphd_wave_in_double(prolate_aswfa_nocv<double>, s1f, s1d, m, n, c, x);
+}
+
+inline void oblate_aswfa_nocv(float m, float n, float c, float x, float &s1f, float &s1d) {
+    detail::sphd_wave_in_double(oblate_aswfa_nocv<double>, s1f, s1d, m, n, c, x);
+}
+
+inline void prolate_aswfa(float m, float n, float c, float cv, float x, float &s1f, float &s1d) {
+    detail::sphd_wave_in_double(prolate_aswfa<double>, s1f, s1d, m, n, c, cv, x);
+}
+
+inline void oblate_aswfa(float m, float n, float c, float cv, float x, float &s1f, float &s1d) {
+    detail::sphd_wave_in_double(oblate_aswfa<double>, s1f, s1d, m, n, c, cv, x);
+}
+
+inline void prolate_radial1_nocv(float m, float n, float c, float x, float &r1f, float &r1d) {
+    detail::sphd_wave_in_double(prolate_radial1_nocv<double>, r1f, r1d, m, n, c, x);
+}
+
+inline void prolate_radial2_nocv(float m, float n, float c, float x, float &r2f, float &r2d) {
+    detail::sphd_wave_in_double(prolate_radial2_nocv<double>, r2f, r2d, m, n, c, x);
+}
+
+inline void prolate_radial1(float m, float n, float c, float cv, float x, float &r1f, float &r1d) {
+    detail::sphd_wave_in_double(prolate_radial1<double>, r1f, r1d, m, n, c, cv, x);
+}
+
+inline void prolate_radial2(float m, float n, float c, float cv, float x, float &r2f, float &r2d) {
+    detail::sphd_wave_in_double(prolate_radial2<double>, r2f, r2d, m, n, c, cv, x);
+}
+
+inline void oblate_radial1_nocv(float m, float n, float c, float x, float &r1f, float &r1d) {
+    detail::sphd_wave_in_double(oblate_radial1_nocv<double>, r1f, r1d, m, n, c, x);
+}
+
+inline void oblate_radial2_nocv(float m, float n, float c, float x, float &r2f, float &r2d) {
+    detail::sphd_wave_in_double(oblate_radial2_nocv<double>, r2f, r2d, m, n, c, x);
+}
+
+inline void oblate_radial1(float m, float n, float c, float cv, float x, float &r1f, float &r1d) {
+    detail::sphd_wave_in_double(oblate_radial1<double>, r1f, r1d, m, n, c, cv, x);
+}
+
+inline void oblate_radial2(float m, float n, float c, float cv, float x, float &r2f, float &r2d) {
+    detail::sphd_wave_in_double(oblate_radial2<double>, r2f, r2d, m, n, c, cv, x);
+}
+
 } // namespace xsf
