@@ -4572,7 +4572,8 @@ namespace amos {
             return 0;
         } else {
             st /= tol;
-            if (ss < st) {
+            // With gradual underflow, also require the larger component to be subnormal after rescaling
+            if (ss < st && ss < std::numeric_limits<double>::min() / tol) {
                 return 1;
             } else {
                 return 0;
