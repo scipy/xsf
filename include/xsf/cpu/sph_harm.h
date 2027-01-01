@@ -36,7 +36,12 @@ void sph_harm_y_for_each_n_m(int n, int m, T theta, T phi, complex<T> &res, Func
 template <typename T>
 complex<T> sph_harm_y(int n, int m, T theta, T phi) {
     complex<T> res_n;
-    sph_harm_y_for_each_n(n, m, theta, phi, res_n, [](int n, int m, const complex<T> &res_n) {});
+    if (n >= 0) {
+        // apply the phase before unscaling, so that tiny results are rounded only once
+        legendre_p_scale<T> scale;
+        detail::sph_harm_y_next(m, phi, detail::sph_legendre_p_scaled(n, m, theta, scale), res_n);
+        res_n = scale.unscale(res_n);
+    }
 
     return res_n;
 }
