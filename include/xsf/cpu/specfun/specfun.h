@@ -932,6 +932,16 @@ namespace specfun {
         return hg;
     }
 
+    // Whether 1 + a - b is 0 or a negative integer n up to the rounding errors of a and b, so that the
+    // series in chgul ends (DLMF 13.2.8). What this neglects can matter for x < max(1, -b), and the
+    // series can cancel for x < a * n. For integer b, chgu has other methods.
+    inline bool chgul_terminates(double x, double a, double b) {
+        const double aa = a - b + 1.0;
+        const double n = std::round(aa);
+        return b != std::round(b) && n <= 0.0 && n > -1000.0 && x > fmax(fmax(1.0, -b), a * n) &&
+               fabs(aa - n) <= 2.2e-16 * (fabs(a) + fabs(b));
+    }
+
     inline double chgu(double x, double a, double b, int *md, int *isfer) {
 
         // =======================================================
@@ -956,7 +966,8 @@ namespace specfun {
         aa = a - b + 1.0;
         *isfer = 0;
         il1 = (a == (int)a) && (a <= 0.0);
-        il2 = (aa == (int)aa) && (aa <= 0.0);
+        const bool terminates = chgul_terminates(x, a, b);
+        il2 = ((aa == (int)aa) && (aa <= 0.0)) || terminates;
         il3 = fabs(a * (a - b + 1.0)) / x <= 2.0;
         bl1 = (x <= 5.0) || (x <= 10.0 && a <= 2.0);
         bl2 = (x > 5.0) && (x <= 12.5) && ((a >= 1.0) && (b >= a + 4.0));
@@ -965,7 +976,7 @@ namespace specfun {
 
         id = -100;
         hu1 = 0.0;
-        if (b != (int)b) {
+        if (b != (int)b && !terminates) {
             hu = chgus(x, a, b, &id1);
             *md = 1;
             if (id1 >= 9) {
@@ -1293,13 +1304,13 @@ namespace specfun {
         *id = -100;
         aa = a - b + 1.0;
         il1 = (a == (int)a) && (a <= 0.0);
-        il2 = (aa == (int)aa) && (aa <= 0.0);
+        il2 = ((aa == (int)aa) && (aa <= 0.0)) || (!il1 && chgul_terminates(x, a, b));
         nm = 0;
         if (il1) {
             nm = (int)fabs(a);
         }
         if (il2) {
-            nm = (int)fabs(aa);
+            nm = (int)std::round(-aa);
         }
         // IL1: DLMF 13.2.7 with k=-s-a
         // IL2: DLMF 13.2.8
