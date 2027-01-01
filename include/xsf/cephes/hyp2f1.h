@@ -455,8 +455,15 @@ namespace cephes {
             neg_int_b = 1;
         }
 
+        t1 = cxx::abs(b - a);
+        bool recip = x < -2.0 && cxx::abs(t1 - round(t1)) > detail::hyp2f1_EPS;
+        double euler = cxx::numeric_limits<double>::quiet_NaN();
         if (d <= -1 && !(cxx::abs(d - id) > detail::hyp2f1_EPS && s < 0) && !(neg_int_a || neg_int_b)) {
-            return cxx::pow(s, d) * hyp2f1(c - a, c - b, c, x);
+            euler = cxx::pow(s, d) * hyp2f1(c - a, c - b, c, x);
+            /* if it overflows, try the 1/x transform below (not at the poles c = 0, -1, ...) */
+            if (!recip || cxx::isfinite(euler) || (c <= 0 && cxx::abs(c - round(c)) < detail::hyp2f1_EPS)) {
+                return euler;
+            }
         }
         if (d <= 0 && x == 1 && !(neg_int_a || neg_int_b))
             goto hypdiv;
@@ -492,8 +499,7 @@ namespace cephes {
         if (neg_int_a || neg_int_b) /* function is a polynomial */
             goto hypok;
 
-        t1 = cxx::abs(b - a);
-        if (x < -2.0 && cxx::abs(t1 - round(t1)) > detail::hyp2f1_EPS) {
+        if (recip) {
             /* This transform has a pole for b-a integer, and
              * may produce large cancellation errors for |1/x| close 1
              */
@@ -504,7 +510,8 @@ namespace cephes {
             t1 = Gamma(c);
             s = t1 * Gamma(b - a) * (rgamma(b) * rgamma(c - a));
             y = t1 * Gamma(a - b) * (rgamma(a) * rgamma(c - b));
-            return s * p + y * q;
+            y = s * p + y * q;
+            return cxx::isinf(euler) && !cxx::isfinite(y) ? euler : y;
         } else if (x < -1.0) {
             if (cxx::abs(a) < cxx::abs(b)) {
                 return cxx::pow(s, -a) * hyp2f1(a, c - b, c, x / (x - 1));

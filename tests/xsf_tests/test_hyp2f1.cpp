@@ -37,3 +37,31 @@ TEST_CASE("cephes::hyp2f1 with large c", "[cephes::hyp2f1][xsf_tests]") {
     REQUIRE(std::isnan(xsf::cephes::hyp2f1(1e17, 0.5, 1e17, nan)));
     REQUIRE(xsf::cephes::hyp2f1(1e17 - 1e7, 1e7 + 0.5, 1e17, 0.5) == inf);
 }
+
+TEST_CASE("cephes::hyp2f1 with x < -2 and c - a - b <= -1", "[cephes::hyp2f1][xsf_tests]") {
+    // Regression test: the Euler transform overflowed or gave nan where the 1/x transform is accurate.
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    for a, b, c, x in [(-0.684, 0.001, -1.683, -1.46e222), (0.25, 0.5, -1.25, -1e300), (-0.5, 0.25, -1.25, -1e250)]:
+        print(f"hyp2f1({a}, {b}, {c}, {x}) = {float(mpmath.hyp2f1(a, b, c, x))!r}")
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<double, double, double, double, double>;
+    auto [a, b, c, x, desired] = GENERATE(
+        test_case{-0.684, 0.001, -1.683, -1.46e222, -2.965803117109016e+146},
+        test_case{0.25, 0.5, -1.25, -1e300, 3.394112549695428e-75},
+        test_case{-0.5, 0.25, -1.25, -1e250, -2.7416794862667815e+124}
+    );
+
+    const double out = xsf::cephes::hyp2f1(a, b, c, x);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 1e-14;
+    CAPTURE(a, b, c, x, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
