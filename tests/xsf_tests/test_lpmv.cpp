@@ -28,6 +28,33 @@ TEST_CASE("lpmv endpoint x=-1 gives signed infinity for m=0 gh-82", "[lpmv][xsf_
     }
 }
 
+TEST_CASE("lpmv sign of infinity at x=-1", "[lpmv][xsf_tests]") {
+    // Regression test: all of these had the opposite sign.
+
+    /*
+    If you want to check the signs below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    for m, v in [(0, -0.5), (1, 0.5), (2, 0.5), (-1, 1.5)]:
+        x = mpmath.mpf(-1) + mpmath.mpf(10) ** -30
+        print(m, v, mpmath.sign(mpmath.legenp(v, m, x, type=2)))
+    */
+    using test_case = std::tuple<int, double, double>;
+    auto [m, v, desired] = GENERATE(
+        test_case{0, -0.5, 1e300}, test_case{1, 0.5, -1e300}, test_case{2, 0.5, -1e300}, test_case{-1, 1.5, -1e300}
+    );
+
+    CAPTURE(m, v);
+    REQUIRE(xsf::specfun::lpmv(-1.0, m, v) == desired);
+}
+
+TEST_CASE("lpmv nan degree at x=-1", "[lpmv][xsf_tests]") {
+    REQUIRE(std::isnan(xsf::specfun::lpmv(-1.0, 1, std::numeric_limits<double>::quiet_NaN())));
+}
+
 TEST_CASE("lpmv non-integer degree with large order near x = -0.35", "[lpmv][xsf_tests]") {
     // Regression test: the series for x >= -0.35 was capped at 100 terms, too few for m >= 5.
 
