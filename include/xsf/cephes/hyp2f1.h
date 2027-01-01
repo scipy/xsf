@@ -258,11 +258,13 @@ namespace cephes {
 
                     p = (a + d1) * (b + d1) * s * xsf::cephes::rgamma(e + 2.0); /* Poch for t=1 */
                     t = 1.0;
+                    w = cxx::abs(y); /* largest term, later relative to the result */
                     do {
                         r = xsf::cephes::psi(1.0 + t) + xsf::cephes::psi(1.0 + t + e) - xsf::cephes::psi(a + t + d1) -
                             xsf::cephes::psi(b + t + d1) - ax;
                         q = p * r;
                         y += q;
+                        w = cxx::fmax(w, cxx::abs(q));
                         p *= s * (a + t + d1) / (t + 1.0);
                         p *= (b + t + d1) / (t + 1.0 + e);
                         t += 1.0;
@@ -272,6 +274,7 @@ namespace cephes {
                             return cxx::numeric_limits<double>::quiet_NaN();
                         }
                     } while (y == 0 || cxx::abs(q / y) > hyp2f1_EPS);
+                    w /= cxx::abs(y);
 
                     if (id == 0.0) {
                         y *= xsf::cephes::Gamma(c) / (xsf::cephes::Gamma(a) * xsf::cephes::Gamma(b));
@@ -306,8 +309,17 @@ namespace cephes {
                     else
                         y1 *= q;
 
+                    w *= cxx::abs(y);
                     y += y1;
+                    w /= cxx::abs(y);
                 psidon:
+                    /* This can cancel for large a and b. The power series does not, as its terms are positive. */
+                    if (w > 10.0 && cxx::isfinite(y) && a > 0.0 && b > 0.0) {
+                        q = hys2f1(a, b, c, x, &err1);
+                        if (err1 < cxx::fmin(1.0, MACHEP * w)) { /* err1 is 1 if it did not converge */
+                            y = q;
+                        }
+                    }
                     goto done;
                 }
             }
