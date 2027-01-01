@@ -112,6 +112,14 @@ namespace cephes {
                 return cxx::numeric_limits<double>::infinity();
             }
         }
+
+        /* 1 / Gamma(a + b) for |a| >= |b|, with a first-order correction for the rounding error of a + b */
+        XSF_HOST_DEVICE inline double rgamma_sum(double a, double b) {
+            double y = a + b, r = rgamma(y);
+            double err = b - (y - a);
+            // psi(y) ~ log(y). For small y, Gamma(a) or Gamma(b) can repeat the rounding of a + b, which then cancels.
+            return (y > 4.0 && err != 0.0) ? r - r * (err * cxx::log(y)) : r;
+        }
     } // namespace detail
 
     XSF_HOST_DEVICE inline double beta(double a, double b) {
@@ -165,7 +173,7 @@ namespace cephes {
             return (sign * cxx::exp(y));
         }
 
-        y = rgamma(y);
+        y = detail::rgamma_sum(a, b);
         a = Gamma(a);
         b = Gamma(b);
         if (cxx::isinf(y)) {
@@ -240,7 +248,7 @@ namespace cephes {
             return (y);
         }
 
-        y = rgamma(y);
+        y = detail::rgamma_sum(a, b);
         a = Gamma(a);
         b = Gamma(b);
         if (cxx::isinf(y)) {
