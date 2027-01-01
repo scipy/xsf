@@ -105,3 +105,36 @@ TEST_CASE("lpmv large negative order", "[lpmv][xsf_tests]") {
     CAPTURE(x, m, v, out, desired, error, rtol);
     REQUIRE(error <= rtol);
 }
+
+TEST_CASE("lpmv non-integer degree near an integer", "[lpmv][xsf_tests]") {
+    // Regression test: sin(pi * v), tan(pi * v), v * v - j * j, Gamma(v - |m| + 1), and -v - 1 lost digits near
+    // integer v.
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    for m, v, x in [
+        (1, 2.9999999999999996, -0.5), (3, 3.0000000000000004, -0.5), (0, 2.999999, -0.5),
+        (-4, 3.0000000000000004, 0.5), (-1, 1e-15, 0.5), (2, -1e-15, -0.5),
+    ]:
+        print(f"lpmv({x!r}, {m}, {v}) = {float(mpmath.legenp(v, m, x, type=2))!r}")
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<double, int, double, double>;
+    auto [x, m, v, desired] = GENERATE(
+        test_case{-0.5, 1, 2.9999999999999996, -0.324759526419163},
+        test_case{-0.5, 3, 3.0000000000000004, -9.742785792574923}, test_case{-0.5, 0, 2.999999, 0.43750032525287746},
+        test_case{0.5, -4, 3.0000000000000004, 0.0023892195767195763}, test_case{0.5, -1, 1e-15, 0.5773502691896257},
+        test_case{-0.5, 2, -1e-15, 3e-15}
+    );
+
+    const double out = xsf::specfun::lpmv(x, m, v);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 1e-14;
+    CAPTURE(x, m, v, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
