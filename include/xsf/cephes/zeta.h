@@ -94,6 +94,16 @@ namespace cephes {
         };
 
         /* 30 Nov 86 -- error in third coefficient fixed */
+
+        // a^-x * 2^600, also accurate where a^-x is subnormal
+        XSF_HOST_DEVICE inline double zeta_scaled_pow(double a, double x) {
+            double p = cxx::pow(a, -x);
+            if (p >= 0x1p-1022) {
+                return p * 0x1p600;
+            }
+            double h = cxx::pow(a, -x / 2) * 0x1p300;
+            return h * h;
+        }
     } // namespace detail
 
     XSF_HOST_DEVICE double inline zeta(double x, double q) {
@@ -136,13 +146,19 @@ namespace cephes {
          * the polyGamma function.
          */
         s = cxx::pow(q, -x);
+        // If q^-x is tiny, the terms can underflow while their sum does not, so sum them scaled by
+        // 2^600. This is exact where nothing underflows.
+        const bool scaled = q > 0 && s < 1e-280;
+        if (scaled) {
+            s = detail::zeta_scaled_pow(q, x);
+        }
         a = q;
         i = 0;
         b = 0.0;
         while ((i < 9) || (a <= 9.0)) {
             i += 1;
             a += 1.0;
-            b = cxx::pow(a, -x);
+            b = scaled ? detail::zeta_scaled_pow(a, x) : cxx::pow(a, -x);
             s += b;
             // stop only if the corrections below, b * a / (x - 1) and -b / 2, are negligible
             if (cxx::abs(b / s) < detail::MACHEP && cxx::abs(b * a / ((x - 1) * s)) < detail::MACHEP)
@@ -168,7 +184,7 @@ namespace cephes {
             k += 1.0;
         }
     done:
-        return (s);
+        return scaled ? s * 0x1p-600 : s;
     }
 
 } // namespace cephes

@@ -59,3 +59,19 @@ TEST_CASE("zeta(x, q) for q > 1e8", "[zeta][xsf_tests]") {
     CAPTURE(x, q, out, desired, error, rtol);
     REQUIRE(error <= rtol);
 }
+
+TEST_CASE("zeta(x, q) near the underflow threshold", "[zeta][xsf_tests]") {
+    // q^-x, (q + n)^-x and the Euler-Maclaurin tail terms used to underflow while the result
+    // did not: (134.5, 184.6) lost digits in the tail, (39, 1e8) in a subnormal (q + 9)^-x.
+    // Reference values: float(mpmath.zeta(x, q)) with mpmath.mp.dps = 50.
+    SET_FP_FORMAT()
+    using test_case = std::tuple<double, double, double>;
+    auto [x, q, desired] =
+        GENERATE(test_case{134.5, 184.6, 3.0220218920597264e-305}, test_case{39.0, 1e8, 2.6315794473684535e-306});
+
+    const double out = xsf::zeta(x, q);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 5e-16;
+    CAPTURE(x, q, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
