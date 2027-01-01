@@ -73,6 +73,7 @@
 #include "../../config.h"
 #include "../../exp.h"
 #include "../../numbers.h"
+#include "../../trig.h"
 #include <memory>
 
 namespace xsf {
@@ -1355,7 +1356,9 @@ namespace specfun {
         gb = gamma2(b);
         gab = gamma2(1.0 + a - b);
         gb2 = gamma2(2.0 - b);
-        hu0 = pi / sin(pi * b);
+        // sinpi only where gamma2(b) or gamma2(2 - b) uses it: for b near 0, 1 or 2 the two series
+        // could cancel exactly, which would look accurate
+        hu0 = pi / ((b < -0.5 || b > 2.5) ? sinpi(b) : sin(pi * b));
         r1 = hu0 / (gab * gb);
         r2 = hu0 * pow(x, 1.0 - b) / (ga * gb2);
         hu = r1 - r2;
@@ -1383,7 +1386,7 @@ namespace specfun {
         if (hmin != 0.0) {
             d2 = log10(hmin);
         }
-        *id = 15 - (d1 - d2 < 0 ? d2 - d1 : d1 - d2);
+        *id = hmax == 0.0 ? -100 : 15 - (d1 - d2 < 0 ? d2 - d1 : d1 - d2);
         return hu;
     }
 
@@ -2786,7 +2789,7 @@ namespace specfun {
             }
         } else {
             r = 1.0;
-            if (fabs(x) > 1.0) {
+            if (x > 1.0 || x < -0.5) {
                 z = fabs(x);
                 m = (int)z;
                 for (k = 1; k < (m + 1); k++) {
@@ -2802,10 +2805,10 @@ namespace specfun {
                 gr += g[k - 1];
             }
             ga = 1.0 / (gr * z);
-            if (fabs(x) > 1.0) {
+            if (x > 1.0 || x < -0.5) {
                 ga *= r;
                 if (x < 0.0) {
-                    ga = -pi / (x * ga * sin(pi * x));
+                    ga = -pi / (x * ga * sinpi(x));
                 }
             }
         }

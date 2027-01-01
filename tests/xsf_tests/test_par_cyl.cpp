@@ -2,6 +2,35 @@
 
 #include <xsf/cpu/par_cyl.h>
 
+TEST_CASE("pbdv near integer v", "[pbdv][xsf_tests]") {
+    // gamma2 was inaccurate near its poles.
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    for v, x in [(10.00000001, 0.5), (9.99999999, 1.0)]:
+        f = lambda t: mpmath.pcfd(v, t)
+        print(f"pbdv({v!r}, {x!r}) = ({float(f(x))!r}, {float(mpmath.diff(f, x))!r})")
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<double, double, double, double>;
+    auto [v, x, desired_f, desired_d] = GENERATE(
+        test_case{10.00000001, 0.5, 46.07250928954364, 3055.97747266479},
+        test_case{9.99999999, 1.0, 947.0217401294287, -255.4466967429595}
+    );
+
+    double f, d;
+    xsf::pbdv(v, x, f, d);
+    const double rtol = 1e-13;
+    CAPTURE(v, x, f, d, desired_f, desired_d, rtol);
+    REQUIRE(xsf::extended_relative_error(f, desired_f) <= rtol);
+    REQUIRE(xsf::extended_relative_error(d, desired_d) <= rtol);
+}
+
 TEST_CASE("pbdv and pbvv derivative when |v| + 1 rounds up", "[pbdv][pbvv][xsf_tests]") {
     // Regression test for gh-401: the work buffer was one element too short.
 
