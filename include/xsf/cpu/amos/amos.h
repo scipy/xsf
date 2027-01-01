@@ -92,6 +92,7 @@
  */
 #pragma once
 
+#include "../../cephes/rgamma.h"
 #include "../../config.h"
 #include <cmath>
 #include <complex>
@@ -3195,9 +3196,9 @@ namespace amos {
                 //
                 // GAM(1-Z)*GAM(1+Z)=PI*Z/SIN(PI*Z), T1=1/GAM(1-DNU), T2=1/GAM(1+DNU)
                 //
-                t2 = std::exp(-gamln(a2));
-                t1 = 1. / (t2 * fc);
+                t2 = cephes::rgamma(a2);
                 if (std::fabs(dnu) <= 0.1) {
+                    t1 = 1. / (t2 * fc);
                     //
                     // SERIES FOR F0 TO RESOLVE INDETERMINACY FOR SMALL ABS(DNU)
                     //
@@ -3213,6 +3214,7 @@ namespace amos {
                     }
                     g1 = -s;
                 } else {
+                    t1 = cephes::rgamma(1. - dnu);
                     g1 = (t1 - t2) / (dnu + dnu);
                 }
                 g2 = 0.5 * (t1 + t2);
