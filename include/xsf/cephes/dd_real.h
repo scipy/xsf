@@ -198,7 +198,7 @@ namespace cephes {
         }
 
         XSF_HOST_DEVICE inline double_double operator/(const double_double &lhs, const double_double &rhs) {
-            double q1, q2, q3;
+            double q1, q2;
             double_double r;
 
             q1 = lhs.hi / rhs.hi; /* approximate quotient */
@@ -206,13 +206,8 @@ namespace cephes {
             r = lhs - rhs * q1;
 
             q2 = r.hi / rhs.hi;
-            r = r - rhs * q2;
-
-            q3 = r.hi / rhs.hi;
-
             q1 = quick_two_sum(q1, q2, &q2);
-            r = double_double(q1, q2) + q3;
-            return r;
+            return double_double(q1, q2);
         }
 
         XSF_HOST_DEVICE inline double_double operator/(const double_double &lhs, const double rhs) {
