@@ -228,8 +228,17 @@ namespace cephes {
                     err += err1 + (MACHEP * r) / y;
 
                     y *= xsf::cephes::Gamma(c);
-                    goto done;
-                } else {
+                    /* Near an integer d, the two terms can cancel. The expansion below avoids this, but its
+                     * Gamma functions can overflow for large parameters.
+                     */
+                    if (cxx::abs(err) < hyp2f1_ETHRESH || cxx::abs(d - id) > hyp2f1_EPS ||
+                        cxx::abs(a) + cxx::abs(b) + 2.0 * cxx::abs(d) > 170.0) {
+                        goto done;
+                    }
+                    err = 0.0;
+                    d = id;
+                }
+                if (cxx::abs(d - id) <= hyp2f1_EPS) {
                     /* Psi function expansion, AMS55 #15.3.10, #15.3.11, #15.3.12
                      *
                      * Although AMS55 does not explicitly state it, this expansion fails
@@ -296,7 +305,10 @@ namespace cephes {
                     p = xsf::cephes::Gamma(c);
                     y1 *= xsf::cephes::Gamma(e) * p * (xsf::cephes::rgamma(a + d1) * xsf::cephes::rgamma(b + d1));
 
-                    y *= p * (xsf::cephes::rgamma(a + d2) * xsf::cephes::rgamma(b + d2));
+                    /* d2 is 0 or -1, and rgamma(a - 1) = (a - 1) * rgamma(a) is accurate near the poles */
+                    y *= p * (xsf::cephes::rgamma(a) * xsf::cephes::rgamma(b));
+                    if (id < 0.0)
+                        y *= (a - 1.0) * (b - 1.0);
                     if ((aid & 1) != 0)
                         y = -y;
 
