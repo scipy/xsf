@@ -1,6 +1,7 @@
 #include "../testing_utils.h"
 
 #include <xsf/cephes/hyp2f1.h>
+#include <xsf/hyp2f1.h>
 
 TEST_CASE("cephes::hyp2f1 with b == -a", "[cephes::hyp2f1][xsf_tests]") {
     // Regression test for gh-460 (https://github.com/scipy/xsf/issues/460):
@@ -36,4 +37,35 @@ TEST_CASE("cephes::hyp2f1 with large c", "[cephes::hyp2f1][xsf_tests]") {
     const double inf = std::numeric_limits<double>::infinity();
     REQUIRE(std::isnan(xsf::cephes::hyp2f1(1e17, 0.5, 1e17, nan)));
     REQUIRE(xsf::cephes::hyp2f1(1e17 - 1e7, 1e7 + 0.5, 1e17, 0.5) == inf);
+}
+
+TEST_CASE("hyp2f1 complex with c == a or c == b and a - b near 0", "[hyp2f1][xsf_tests]") {
+    // Regression test: the 1/z transform returned nan or 0 for c == a or c == b with a - b rounding to 0.
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    b1 = 0.01 - 2**-50
+    cases = [(2, 2, 2, 3 + 1j), (0.7, 0.7, 0.7, 0.44 + 1.44j), (0.01, b1, 0.01, 1e6 + 1e6j), (0.01, b1, b1, 1e6 + 1e6j)]
+    for a, b, c, z in cases:
+        print(f"hyp2f1({a!r}, {b!r}, {c!r}, {z!r}) = {complex(mpmath.hyp2f1(a, b, c, z))!r}")
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<double, double, double, std::complex<double>, std::complex<double>>;
+    auto [a, b, c, z, desired] = GENERATE(
+        test_case{2.0, 2.0, 2.0, {3.0, 1.0}, {0.12, -0.16}},
+        test_case{0.7, 0.7, 0.7, {0.44, 1.44}, {0.49226414680450203, 0.5491123616224677}},
+        test_case{0.01, 0.01 - 0x1p-50, 0.01, {1e6, 1e6}, {0.8677093725177856, 0.020448700361984675}},
+        test_case{0.01, 0.01 - 0x1p-50, 0.01 - 0x1p-50, {1e6, 1e6}, {0.8677093725177746, 0.020448700361986233}}
+    );
+
+    const std::complex<double> out = xsf::hyp2f1(a, b, c, z);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 5e-15;
+    CAPTURE(a, b, c, z, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
 }
