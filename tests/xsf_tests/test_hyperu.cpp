@@ -234,3 +234,34 @@ TEST_CASE("hyperu x == 0 and b > 1", "[hyperu][xsf_tests]") {
     REQUIRE(xsf::hyperu(-3.0, 1e306, 0.0) == -inf);
     REQUIRE(xsf::hyperu(-2147483648.5, 2.0, 0.0) == -inf);
 }
+
+TEST_CASE("hyperu negative integer a", "[hyperu][xsf_tests]") {
+    // Regression test: for a = -m the series cancelled or overflowed, which gave
+    // the wrong sign and magnitude, NaN, or 0.
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 100
+
+    cases = [(-30.0, 20.0, 50.0), (-20.0, 10.5, 40.0), (-150.0, 1.0, 0.001)]
+    cases += [(-5.0, 0.0, 1e-70), (-30.0, -0.5, 30.0)]
+    for a, b, x in cases:
+        print(f"hyperu({a!r}, {b!r}, {x!r}) = {float(mpmath.hyperu(a, b, x))!r}")
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<double, double, double, double>;
+    auto [a, b, x, desired] = GENERATE(
+        test_case{-30.0, 20.0, 50.0, 1.139918310590738e+41}, test_case{-20.0, 10.5, 40.0, 1.4760264173917595e+25},
+        test_case{-150.0, 1.0, 0.001, 4.887779726132975e+262}, test_case{-5.0, 0.0, 1e-70, 1.2e-68},
+        test_case{-30.0, -0.5, 30.0, -5.483066457023671e+37}
+    );
+
+    const double out = xsf::hyperu(a, b, x);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 2e-14;
+    CAPTURE(a, b, x, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}

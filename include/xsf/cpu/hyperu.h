@@ -41,6 +41,19 @@ inline double hyperu(double a, double b, double x) {
         return cephes::poch(1.0 - b + a, -a);
     }
 
+    if (a <= 0.0 && a == std::floor(a) && b > -1.0) {
+        // DLMF 13.3.9-10: forward recurrence for u = U(-k, b, x) and d = x U(1 - k, b + 1, x).
+        // It can be unstable for b < -1.
+        double u = 1.0, d = 0.0;
+        for (double k = 0.0; k < -a && std::isfinite(u); ++k) {
+            d = x * u - k * d;
+            u = std::fma(-(b + k), u, d);
+        }
+        if (std::isfinite(u)) {
+            return u;
+        }
+    }
+
     if (b == 1.0 && x < 1.0 && -0.25 < a && a < 0.3) {
         // DLMF 13.3.7. Fixes gh-15650
         return (x + 1.0 + 2.0 * a) * hypu(a + 1.0, 1.0, x) - std::pow(a + 1.0, 2) * hypu(a + 2.0, 1.0, x);
