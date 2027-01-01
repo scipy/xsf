@@ -113,9 +113,7 @@ XSF_HOST_DEVICE inline double gen_harmonic(T n, double a) {
         }
     }
     if (n < 1) {
-        set_error(
-            "_gen_harmonic", SF_ERROR_DOMAIN, "n >= 1 is required, but got n = %" PRId64, static_cast<int64_t>(n)
-        );
+        set_error("_gen_harmonic", SF_ERROR_DOMAIN, "n >= 1 is required, but got n = %lld", static_cast<long long>(n));
         return cxx::numeric_limits<double>::quiet_NaN();
     }
     if (n == 1) {
@@ -184,9 +182,9 @@ XSF_HOST_DEVICE inline double normalized_gen_harmonic(T j, T k, T n, double a) {
     if (j < 1 || k < j || n < k) {
         set_error(
             "_normalized_gen_harmonic", SF_ERROR_DOMAIN,
-            "1 <= j <= k <= n is required, but got j = %" PRId64 ", "
-            "k = %" PRId64 ", and n = %" PRId64,
-            static_cast<int64_t>(j), static_cast<int64_t>(k), static_cast<int64_t>(n)
+            "1 <= j <= k <= n is required, but got j = %lld, "
+            "k = %lld, and n = %lld",
+            static_cast<long long>(j), static_cast<long long>(k), static_cast<long long>(n)
         );
         return cxx::numeric_limits<double>::quiet_NaN();
     }
