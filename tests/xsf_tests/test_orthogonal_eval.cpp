@@ -464,6 +464,51 @@ TEST_CASE("eval_jacobi alpha=-1 beta=-1", "[eval_jacobi][xsf_tests]") {
     }
 }
 
+TEST_CASE("eval_jacobi negative parameters", "[eval_jacobi][xsf_tests]") {
+    // Regression tests for gh-628: integer-degree Jacobi polynomials with alpha <= -1 or beta <= -1,
+    // including negative integers, near-negative integers, dual negative parameters, |x| >= 1,
+    // evanescent turning-point regimes, and large degrees n <= 479.
+    // Expected values computed with 300+-digit mpmath.
+    using test_case = std::tuple<int, double, double, double, double>;
+    auto [n, alpha, beta, x, expected] = GENERATE(
+        // Exact negative integer poles and |x| > 1
+        test_case{2, 1.0, -2.0, -0.5, 0.1875}, test_case{2, -2.0, 1.0, 0.5, 0.1875}, test_case{3, -2.0, -2.0, 0.0, 0.0},
+        test_case{20, -21.0, -1e-16, 20.0, -160.36777055618165}, test_case{3, -1.0, 0.5, 0.2, 0.19599999999999998},
+        test_case{3, 0.5, -1.0, -0.2, -0.19599999999999998},
+        // Non-integer negative parameters (gh-628 reproducers and high-cancellation large n)
+        test_case{40, 2.5, -15.3, -0.9, -7.7456209016831018e-11},
+        test_case{40, 0.5, -20.5, -0.5, 1.2928890367581363e-07},
+        test_case{100, 20.5, -80.3, 0.0, -8.1883099165480652e-05},
+        test_case{200, 20.5, -80.3, 0.0, 8.4424606999367323e-09},
+        test_case{100, 150.5, -60.3, 0.0, -6.242443339691212e+27},
+        test_case{60, -15.3, -20.7, 0.25, -1.0024017984733467e-08},
+        // Single and dual near-negative integers and alpha near -1
+        test_case{50, -10.0 + 1e-12, 3.5, 0.3, 0.0019403207473989205},
+        test_case{50, -10.0 + 1e-10, -12.0 + 1e-10, 0.3, -7.5186490437099191e-06},
+        test_case{44, -1.0 + 1e-12, 5.2, 0.125, 0.16865657357931796},
+        // Evanescent/turning-point and large-degree stress points
+        test_case{211, -3.15, -105.97, -0.957, 1.5615088974078708e-64},
+        test_case{479, -141.13, -108.46, -0.2945, -1.489753490103998e-49},
+        // Endpoints x = +-1
+        test_case{20, -5.5, 2.5, 1.0, -2.293072611792013e-06}, test_case{20, 2.5, -5.5, -1.0, -2.293072611792013e-06}
+    );
+
+    const double out = xsf::eval_jacobi(n, alpha, beta, x);
+    const double error = xsf::extended_absolute_error(out, expected);
+    const double tol = 1e-15 + 1e-12 * std::abs(expected);
+    CAPTURE(n, alpha, beta, x, out, expected, error, tol);
+    REQUIRE(error <= tol);
+}
+
+TEST_CASE("eval_sh_jacobi negative parameters", "[eval_sh_jacobi][xsf_tests]") {
+    const double expected = -3.150449244826272e-29;
+    const double out = xsf::eval_sh_jacobi(40, -12.8, -14.3, 0.05);
+    const double error = xsf::extended_absolute_error(out, expected);
+    const double tol = 1e-12 * std::abs(expected);
+    CAPTURE(out, expected, error, tol);
+    REQUIRE(error <= tol);
+}
+
 TEST_CASE("eval_hermitenorm matches constructed polynomials", "[eval_hermitenorm][xsf_tests]") {
     // https://github.com/scipy/scipy/blob/v1.18.0/scipy/special/tests/test_orthogonal_eval.py#L138-L140
     check_poly(
