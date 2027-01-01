@@ -85,7 +85,7 @@ XSF_HOST_DEVICE T extended_relative_error(cxx::complex<T> actual, cxx::complex<T
 
     if (!(cxx::isinf(desired.real()) || cxx::isinf(desired.imag())) && cxx::isinf(cxx::abs(desired))) {
         /* Rescale to avoid overflow */
-        return (abs_error / 2.0) / (cxx::abs(desired / 2.0));
+        return (abs_error / 2.0) / (cxx::abs(desired / T(2)));
     }
 
     return abs_error / abs(desired);
