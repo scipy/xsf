@@ -68,6 +68,51 @@ TEST_CASE("pbdv and pbvv at v = -0.0", "[pbdv][pbvv][xsf_tests]") {
     CHECK(d_neg == d_pos);
 }
 
+TEST_CASE("pbvv near integer v", "[pbvv][xsf_tests]") {
+    // The weights of the power series cancelled, and it stopped too early.
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+
+    def pbvv(v, x):
+        v, x = mpmath.mpf(v), mpmath.mpf(x)
+        f = lambda t: mpmath.pcfv(-v - 0.5, t)
+        return f(x), mpmath.diff(f, x)
+
+
+    for v, x in [(0.0001, 0.25), (-1.00000001, 2.5)]:
+        f, d = pbvv(v, x)
+        print(f"pbvv({v!r}, {x!r}) = ({float(f)!r}, {float(d)!r})")
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<double, double, double, double>;
+    auto [v, x, desired_f, desired_d] = GENERATE(
+        test_case{0.0001, 0.25, 0.19830131005908325, 0.7857107127713046},
+        test_case{-1.00000001, 2.5, 3.8064943802534152, 4.758117994420735}
+    );
+
+    double f, d;
+    xsf::pbvv(v, x, f, d);
+    const double rtol = 1e-14;
+    CAPTURE(v, x, f, d, desired_f, desired_d, rtol);
+    REQUIRE(xsf::extended_relative_error(f, desired_f) <= rtol);
+    REQUIRE(xsf::extended_relative_error(d, desired_d) <= rtol);
+}
+
+TEST_CASE("pbvv float", "[pbvv][xsf_tests]") {
+    // The gamma function overflowed in the power series. Reference values from the script above.
+    float f, d;
+    xsf::pbvv(2.25f, 4.875f, f, d);
+    CAPTURE(f, d);
+    REQUIRE(xsf::extended_relative_error(static_cast<double>(f), 2.624738892509034) <= 1e-5);
+    REQUIRE(xsf::extended_relative_error(static_cast<double>(d), 4.019767436554251) <= 1e-5);
+}
+
 TEST_CASE("pbwa accuracy", "[pbwa][xsf_tests]") {
     // Regression test for gh-450: cancellation where W(a, x) is small, and inaccurate a = 0 case.
 
