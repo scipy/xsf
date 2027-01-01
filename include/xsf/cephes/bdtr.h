@@ -95,7 +95,7 @@
  * ERROR MESSAGES:
  *
  *   message         condition      value returned
- * bdtrc domain      x<0, x>1, n<k       0.0
+ * bdtrc domain   x<0, x>1, n<0, n<k     NaN
  */
 /*							bdtri()
  *
@@ -168,7 +168,7 @@ namespace cephes {
             return cxx::numeric_limits<double>::quiet_NaN();
         }
 
-        if (p < 0.0 || p > 1.0 || n < fk) {
+        if (p < 0.0 || p > 1.0 || n < 0 || n < fk) {
             set_error("bdtrc", SF_ERROR_DOMAIN, NULL);
             return cxx::numeric_limits<double>::quiet_NaN();
         }
@@ -182,7 +182,7 @@ namespace cephes {
         }
 
         dn = n - fk;
-        if (k == 0) {
+        if (fk == 0) {
             if (p < .01)
                 dk = -expm1(dn * cxx::log1p(-p));
             else
