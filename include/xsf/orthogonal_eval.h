@@ -65,7 +65,25 @@ namespace detail {
                     (2.0 * (k + alpha + 1.0) * (k + alpha + beta + 1.0) * t);
                 p = d + p;
             }
-            return binom(n + alpha, n) * p;
+            p = binom(n + alpha, n) * p;
+            if (!cxx::isfinite(p) && cxx::isfinite(alpha + beta)) {
+                // E.g. because of a division by 0: sum DLMF 18.5.7 around x = 1 instead, or around x = -1 if x < 0
+                // (DLMF Table 18.6.1)
+                const double a = x < 0 ? beta : alpha;
+                double y = d = x < 0 && n % 2 != 0 ? -1.0 : 1.0;
+                t = 1.0; // sum of the absolute values
+                for (k = 1.0; k <= n; k++) {
+                    // add fmin first: if it cancels n + k, that is exact, so a tiny fmax isn't lost
+                    d *= (n - k + 1.0) * (n + k + cxx::fmin(alpha, beta) + cxx::fmax(alpha, beta)) *
+                         (0.5 * (cxx::abs(x) - 1.0)) / (k * k);
+                    y = y * (a + k) / k + d;
+                    t = t * cxx::abs(a + k) / k + cxx::abs(d);
+                }
+                if (cxx::isfinite(t) && t <= 1e6 * cxx::abs(y)) { // the sum lost at most 6 digits
+                    return y;
+                }
+            }
+            return p;
         }
     }
 

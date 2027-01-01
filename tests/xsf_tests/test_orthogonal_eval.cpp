@@ -408,6 +408,23 @@ TEST_CASE("eval_sh_jacobi recurrence overload", "[eval_sh_jacobi][xsf_tests]") {
     );
 }
 
+TEST_CASE("eval_jacobi integer degree with negative integer alpha or alpha + beta", "[eval_jacobi][xsf_tests]") {
+    // Regression test for gh-628 (https://github.com/scipy/xsf/issues/628): these were nan or inf.
+    // The expected values are from DLMF 18.5.8, summed with python-flint.
+    using test_case = std::tuple<int, double, double, double, double>;
+    auto [n, alpha, beta, x, desired] = GENERATE(
+        test_case{5, -6.0, 1.3, 0.4, -1.5878245795825}, test_case{5, -5.5, 0.5, 0.4, -0.372855},
+        test_case{19, 16.125, -19.125, -0.995, 0.010524109759596882},
+        test_case{20, -21.0, -1e-16, 20.0, -160.36777055618165}, test_case{5, -3.0, 1.5, 1.0, 0.0}
+    );
+
+    const double out = xsf::eval_jacobi(n, alpha, beta, x);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 1e-13;
+    CAPTURE(n, alpha, beta, x, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
+
 TEST_CASE("eval_jacobi alpha=-1 beta=1", "[eval_jacobi][xsf_tests]") {
     // https://github.com/scipy/scipy/blob/a125578782dd3213fb57fda0f4b97c70dd054b1d/scipy/special/tests/test_orthogonal_eval.py#L293-L329
     using test_case = std::tuple<int, std::array<double, 11>>;
