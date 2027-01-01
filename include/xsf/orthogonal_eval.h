@@ -56,13 +56,20 @@ namespace detail {
         } else if (alpha == -1 && cxx::abs(beta) == 1) {
             return ((n + beta) / (2.0 * n)) * (x - 1.0) * eval_jacobi(n - 1.0, 1.0, beta, x);
         } else {
-            d = (alpha + beta + 2.0) * (x - 1.0) / (2.0 * (alpha + 1.0));
+            const double t0 = alpha + beta + 2.0;
+            d = t0 * (x - 1.0) / (2.0 * (alpha + 1.0));
             p = d + 1.0;
             for (kk = 0; kk < n - 1; kk++) {
                 k = kk + 1.0;
                 t = 2.0 * k + alpha + beta;
-                d = ((t * (t + 1.0) * (t + 2.0)) * (x - 1.0) * p + 2.0 * k * (k + beta) * (t + 2.0) * d) /
-                    (2.0 * (k + alpha + 1.0) * (k + alpha + beta + 1.0) * t);
+                if (kk == 0 && alpha > -1 && cxx::abs(t0) < 0.5) {
+                    // cancel the common factor t0^2 before evaluating the first step, to avoid losing precision near 0
+                    d = (t0 + 2.0) * (x - 1.0) / (2.0 * (alpha + 1.0) * (alpha + 2.0)) *
+                        (alpha + 2.0 + 0.5 * (t0 + 1.0) * (x - 1.0));
+                } else {
+                    d = ((t * (t + 1.0) * (t + 2.0)) * (x - 1.0) * p + 2.0 * k * (k + beta) * (t + 2.0) * d) /
+                        (2.0 * (k + alpha + 1.0) * (k + alpha + beta + 1.0) * t);
+                }
                 p = d + p;
             }
             return binom(n + alpha, n) * p;
