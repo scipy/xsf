@@ -590,7 +590,9 @@ XSF_HOST_DEVICE inline cxx::complex<double> hyp2f1(double a, double b, double c,
     if (c_minus_a_neg_int || c_minus_b_neg_int) {
         max_degree = c_minus_b_neg_int ? cxx::abs(c - b) : cxx::abs(c - a);
         if (max_degree <= (double)UINT64_MAX) {
-            result = cxx::pow(1.0 - z, c - a - b);
+            // If c - b is the integer (and not rounded to one), subtract b first, since c - a can round.
+            bool b_first = c_minus_b_neg_int && c - (c - b) == b;
+            result = cxx::pow(1.0 - z, b_first ? c - b - a : c - a - b);
             auto series_generator = detail::HypergeometricSeriesGenerator(c - a, c - b, c, z);
             result *=
                 detail::series_eval_fixed_length(series_generator, cxx::complex<double>{0.0, 0.0}, max_degree + 2);
