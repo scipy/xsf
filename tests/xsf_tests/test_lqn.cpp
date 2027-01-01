@@ -227,3 +227,37 @@ TEST_CASE("lqn complex z with Re z = 1", "[lqn][complex][xsf_tests]") {
     REQUIRE(error_re <= rtol);
     REQUIRE(error_im <= rtol);
 }
+
+TEST_CASE("lqn complex z just outside |z| = 1", "[lqn][complex][xsf_tests]") {
+    // Regression test: Q_0(z) used the |z| < 1 branch where |z| > 1 but abs(z) rounds to 1,
+    // e.g. Im Q_0((1 - 2^-53) + 2^-26 j) was +pi/4 instead of -pi/4.
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    for z in [complex(1 - 2**-53, 2**-26), 1 + 1e-9j, 1e-9 + 1j]:
+        q = mpmath.legenq(0, 0, mpmath.mpc(z), type=3)
+        print(f"z={z!r}: Q_0=({float(q.real)!r}, {float(q.imag)!r})")
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<std::complex<double>, std::complex<double>>;
+    auto [z, desired] = GENERATE(
+        test_case{{1 - 0x1p-53, 0x1p-26}, {9.357486937559262, -0.7853981633974483}},
+        test_case{{1, 1e-9}, {10.708206508753179, -0.7853981631474483}},
+        test_case{{1e-9, 1}, {5e-10, -0.7853981633974483}}
+    );
+
+    std::vector<std::complex<double>> q(2), d(2);
+    xsf::lqn(z, xsf::cxx::mdspan(q.data(), q.size()), xsf::cxx::mdspan(d.data(), d.size()));
+
+    const double error_re = xsf::extended_relative_error(q[0].real(), desired.real());
+    const double error_im = xsf::extended_relative_error(q[0].imag(), desired.imag());
+    const double rtol = 1e-15;
+    CAPTURE(z, q[0], desired, error_re, error_im, rtol);
+    REQUIRE(error_re <= rtol);
+    REQUIRE(error_im <= rtol);
+}

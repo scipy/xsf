@@ -132,3 +132,36 @@ TEST_CASE("lqmn complex abs(z) == 1", "[lqmn][xsf_tests]") {
     REQUIRE(error_q <= rtol);
     REQUIRE(error_d <= rtol);
 }
+
+TEST_CASE("lqmn complex z just outside |z| = 1", "[lqmn][xsf_tests]") {
+    // Regression test: lqmn used the |z| < 1 branch where |z| > 1 but abs(z) rounds to 1.
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    for z in [complex(1 - 2**-53, 2**-26), 0.6 + 0.8j]:
+        q = mpmath.legenq(3, 1, mpmath.mpc(z), type=3)
+        print(f"z={z!r}: Q_3^1=({float(q.real)!r}, {float(q.imag)!r})")
+    */
+    SET_FP_FORMAT()
+    // loose, since Q_3^1(0.6 + 0.8j) loses digits to cancellation in the recurrence
+    const double rtol = 1e-11;
+    const int m = 1, n = 3;
+
+    using test_case = std::tuple<std::complex<double>, std::complex<double>>;
+    auto [z, desired] = GENERATE(
+        test_case{{1 - 0x1p-53, 0x1p-26}, {-4095.9935171742586, 4096.005332340722}},
+        test_case{{0.6, 0.8}, {0.02556485468555006, -0.13225248295688166}}
+    );
+
+    std::vector<std::complex<double>> q((m + 1) * (n + 1)), d((m + 1) * (n + 1));
+    xsf::lqmn(z, xsf::cxx::mdspan(q.data(), m + 1, n + 1), xsf::cxx::mdspan(d.data(), m + 1, n + 1));
+
+    const double error = xsf::extended_relative_error(q[m * (n + 1) + n], desired);
+    CAPTURE(z, q[m * (n + 1) + n], desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
