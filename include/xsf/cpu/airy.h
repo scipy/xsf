@@ -8,6 +8,9 @@
 namespace xsf {
 namespace detail {
 
+    // -2**34: below it, the Cephes airy loses the phase, see airy(T x, ...)
+    constexpr double airy_cephes_min = -17179869184.0;
+
     template <typename T>
     void itairy(T x, T &apt, T &bpt, T &ant, T &bnt) {
 
@@ -273,6 +276,18 @@ void airy(std::complex<T> z, std::complex<T> &ai, std::complex<T> &aip, std::com
     int kode = 1;
     int nz;
 
+    // On the negative real axis past the AMOS power series, use Cephes for
+    // its more accurate phase, as the real airy does.
+    if (z.imag() == 0 && z.real() < -1 && z.real() >= detail::airy_cephes_min) {
+        double r[4];
+        cephes::airy(z.real(), &r[0], &r[1], &r[2], &r[3]);
+        ai = r[0];
+        aip = r[1];
+        bi = r[2];
+        bip = r[3];
+        return;
+    }
+
     ai = amos::airy(z, id, kode, &nz, &ierr);
     set_error_and_nan("airy:", ierr_to_sferr(nz, ierr), ai);
 
@@ -294,6 +309,18 @@ void airye(std::complex<T> z, std::complex<T> &ai, std::complex<T> &aip, std::co
     int id = 0;
     int kode = 2; /* Exponential scaling */
     int nz, ierr;
+
+    // As in airy. Here zeta = -+i (2/3) |x|^(3/2) for x +- 0j (DLMF 9.7.1), so Ai and Ai'
+    // are scaled by exp(zeta), and Bi and Bi' are not, as Re zeta = 0.
+    if (z.imag() == 0 && z.real() < -1 && z.real() >= detail::airy_cephes_min) {
+        airy(z, ai, aip, bi, bip);
+        cephes::detail::double_double t = cephes::detail::airy_zeta(z.real());
+        double sign = std::signbit(z.imag()) ? 1.0 : -1.0;
+        std::complex<double> scale = std::polar(1.0, sign * t.hi) * std::polar(1.0, sign * t.lo);
+        ai *= scale;
+        aip *= scale;
+        return;
+    }
 
     ai = amos::airy(z, id, kode, &nz, &ierr);
     set_error_and_nan("airye:", ierr_to_sferr(nz, ierr), ai);
@@ -326,6 +353,14 @@ void airye(T z, T &ai, T &aip, T &bi, T &bip) {
     caip.imag(NAN);
     cbip.real(NAN);
     cbip.real(NAN);
+
+    // Bi and Bi' are not scaled for z < 0, see the complex airye
+    if (z < -1 && z >= detail::airy_cephes_min) {
+        cephes::airy(z, &ai, &aip, &bi, &bip);
+        ai = NAN;
+        aip = NAN;
+        return;
+    }
 
     if (z < 0) {
         ai = NAN;
@@ -362,7 +397,7 @@ void airy(T x, T &ai, T &aip, T &bi, T &bip) {
      * For x < -2**34, the Cephes phase loses accuracy, so use AMOS, which
      * returns NaN with SF_ERROR_NO_RESULT for about abs(x) > 2**34.
      */
-    if (x < -17179869184.0 || x > 10) {
+    if (x < detail::airy_cephes_min || x > 10) {
         std::complex<T> zai, zaip, zbi, zbip;
         airy(std::complex(x), zai, zaip, zbi, zbip);
         ai = std::real(zai);
