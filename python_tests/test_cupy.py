@@ -1003,6 +1003,92 @@ class TestCuPy:
             )
 
     @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("iv_ratio")
+    )
+    def test_iv_ratio(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        iv_ratio = cupy._core.create_ufunc(
+            "cupyx_scipy_special_iv_ratio",
+            ("ff->f", "dd->d"),
+            "out0 = xsf::iv_ratio(in0, in1)",
+            preamble=get_preamble("xsf/iv_ratio.h"),
+        )
+
+        v, x = get_cols_as_cupy(input_path)
+        out = cupy.asnumpy(iv_ratio(v, x))
+
+        desired = get_cols_as_numpy(output_path)
+        rtol = get_cols_as_numpy(tol_path)
+        assert np.all(
+            extended_relative_error(out, desired) <= self._adjust_tol(rtol)
+        )
+
+    @pytest.mark.parametrize(
+        "tables_paths", get_tables_for_func("iv_ratio_c")
+    )
+    def test_iv_ratio_c(self, tables_paths):
+        input_path, output_path, tol_path = tables_paths
+        iv_ratio_c = cupy._core.create_ufunc(
+            "cupyx_scipy_special_iv_ratio_c",
+            ("ff->f", "dd->d"),
+            "out0 = xsf::iv_ratio_c(in0, in1)",
+            preamble=get_preamble("xsf/iv_ratio.h"),
+        )
+
+        v, x = get_cols_as_cupy(input_path)
+        out = cupy.asnumpy(iv_ratio_c(v, x))
+
+        desired = get_cols_as_numpy(output_path)
+        rtol = get_cols_as_numpy(tol_path)
+        assert np.all(
+            extended_relative_error(out, desired) <= self._adjust_tol(rtol)
+        )
+
+    @pytest.mark.parametrize("dtype", [np.float32, np.float64])
+    def test_iv_ratioinv(self, dtype):
+        # There are no xsref tables for iv_ratioinv. The inputs are exactly
+        # representable in float32. Finite nonzero reference values were computed
+        # with mpmath:
+        #
+        # import mpmath
+        # mpmath.mp.dps = 50
+        # for v, r in [(0.5, 0.25), (0.75, 0.75), (1, 0.125), (2.5, 0.875),
+        #              (100, 0.5), (1000, 0.0625)]:
+        #     def f(x):
+        #         return mpmath.besseli(v, x) / mpmath.besseli(v - 1, x) - r
+        #     print(float(mpmath.findroot(f, (1e-3, 1e3), solver="bisect",
+        #                                 maxsteps=500)))
+        iv_ratioinv = cupy._core.create_ufunc(
+            "cupyx_scipy_special_iv_ratioinv",
+            ("ff->f", "dd->d"),
+            "out0 = xsf::iv_ratioinv(in0, in1)",
+            preamble=get_preamble("xsf/iv_ratio.h"),
+        )
+
+        cases = np.asarray(
+            [
+                # v, r, desired
+                (0.5, 0.25, 0.25541281188299536),
+                (0.75, 0.75, 1.6274646403962925),
+                (1.0, 0.125, 0.2519789398271852),
+                (2.5, 0.875, 15.446221994736165),
+                (100.0, 0.5, 133.06743897423368),
+                (1000.0, 0.0625, 125.48970826812419),
+                (1.0, 0.0, 0.0),
+                (1.0, 1.0, np.inf),
+                (0.25, 0.5, np.nan),
+                (1.0, 2.0, np.nan),
+                (np.nan, 0.5, np.nan),
+            ],
+            dtype=dtype,
+        )
+        v, r, desired = cases.T
+        out = cupy.asnumpy(iv_ratioinv(cupy.asarray(v), cupy.asarray(r)))
+
+        assert out.dtype == dtype
+        np.testing.assert_allclose(out, desired, rtol=16 * np.finfo(dtype).eps)
+
+    @pytest.mark.parametrize(
         "tables_paths", get_tables_for_func("expit")
     )
     def test_expit(self, tables_paths):
