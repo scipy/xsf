@@ -497,6 +497,19 @@ namespace cephes {
             /* This transform has a pole for b-a integer, and
              * may produce large cancellation errors for |1/x| close 1
              */
+            if (a > 0 && b > 0 && c >= a && c >= b &&
+                (c > cxx::fmin(-x, detail::MAXGAM) || (cxx::abs(t1 - round(t1)) < 0.01 && x > -250.0))) {
+                /* It also cancels near the pole and for large c, and Gamma(c) can overflow. The terms of this series
+                 * are nonnegative, but it can converge too slowly for x < -250. The power is split because it can
+                 * underflow.
+                 */
+                p = cxx::fmin(a, b);
+                q = cxx::pow(s, -0.5 * p);
+                y = q * detail::hys2f1(p, c - cxx::fmax(a, b), c, x / (x - 1), &err) * q;
+                if (err < detail::hyp2f1_ETHRESH && cxx::isfinite(y)) {
+                    return y;
+                }
+            }
             p = hyp2f1(a, 1 - c + a, 1 - b + a, 1.0 / x);
             q = hyp2f1(b, 1 - c + b, 1 - a + b, 1.0 / x);
             p *= cxx::pow(-x, -a);
