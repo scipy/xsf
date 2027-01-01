@@ -411,6 +411,20 @@ namespace cephes {
 
             return f0;
         }
+
+        /* c - a for Euler's transformation. For x <= -1, it is rounded if it is a negative integer up to rounding
+         * errors, because the series doesn't end otherwise, and it can diverge. But don't make a tie with c - b,
+         * because hys2f1 may not use its recurrence then.
+         */
+        XSF_HOST_DEVICE inline double hyp2f1_sub(double c, double a, double b, double x) {
+            const double p = c - a;
+            const double ip = cxx::round(p);
+            const double q = c - b;
+            const double err = cxx::fmin(2.0 * MACHEP * (cxx::abs(a) + cxx::abs(c)), hyp2f1_EPS);
+            const bool tie = a != b && (cxx::abs(q - ip) < hyp2f1_EPS || (x == -1.0 && cxx::abs(q + ip) < hyp2f1_EPS));
+            return x <= -1.0 && ip < 0.0 && cxx::abs(p - ip) <= err && !tie ? ip : p;
+        }
+
     } // namespace detail
 
     XSF_HOST_DEVICE inline double hyp2f1(double a, double b, double c, double x) {
@@ -456,7 +470,7 @@ namespace cephes {
         }
 
         if (d <= -1 && !(cxx::abs(d - id) > detail::hyp2f1_EPS && s < 0) && !(neg_int_a || neg_int_b)) {
-            return cxx::pow(s, d) * hyp2f1(c - a, c - b, c, x);
+            return cxx::pow(s, d) * hyp2f1(detail::hyp2f1_sub(c, a, b, x), detail::hyp2f1_sub(c, b, a, x), c, x);
         }
         if (d <= 0 && x == 1 && !(neg_int_a || neg_int_b))
             goto hypdiv;
@@ -593,7 +607,7 @@ namespace cephes {
          * AMS55 #15.3.3
          */
     hypf:
-        y = cxx::pow(s, d) * detail::hys2f1(c - a, c - b, c, x, &err);
+        y = cxx::pow(s, d) * detail::hys2f1(detail::hyp2f1_sub(c, a, b, x), detail::hyp2f1_sub(c, b, a, x), c, x, &err);
         goto hypdon;
 
         /* The alarm exit */
