@@ -18,6 +18,20 @@ namespace detail {
         return binom(n + alpha, n);
     }
 
+    // p * scale, where scale = binom(n + alpha, n) can overflow while p is tiny
+    template <typename Int>
+    XSF_HOST_DEVICE inline double multiply_binom(Int n, double alpha, double scale, double p) {
+        // a subnormal p has lost digits, and p is unreliable for alpha <= -1: keep the overflow
+        if (cxx::isfinite(scale) || alpha <= -1 || cxx::abs(p) < cxx::numeric_limits<double>::min()) {
+            return p * scale;
+        }
+        for (Int kk = 0; kk < n; ++kk) {
+            const double k = kk + 1.0;
+            p *= (k + alpha) / k;
+        }
+        return p;
+    }
+
     template <typename T>
     XSF_HOST_DEVICE inline T eval_jacobi(double n, double alpha, double beta, T x) {
         double a, b, c, d;
@@ -65,8 +79,24 @@ namespace detail {
                     (2.0 * (k + alpha + 1.0) * (k + alpha + beta + 1.0) * t);
                 p = d + p;
             }
-            return binom(n + alpha, n) * p;
+            return multiply_binom(n, alpha, binom(n + alpha, n), p);
         }
+    }
+
+    template <typename Int>
+    XSF_HOST_DEVICE inline double eval_sh_jacobi_l(Int n, double p, double q, double x) {
+        double y = eval_jacobi_l(n, p - q, q - 1.0, 2.0 * x - 1.0);
+        const double scale = binom(2.0 * n + p - 1.0, n);
+        // y is unreliable for p - q <= -1 or q <= 0
+        if (n < 0 || p - q <= -1 || q <= 0 || !cxx::isinf(scale) || !cxx::isfinite(y)) {
+            return y / scale;
+        }
+        // the binomial overflows: divide y by its factors one at a time
+        for (Int kk = 0; kk < n; ++kk) {
+            const double k = kk + 1.0;
+            y *= k / (k + n + p - 1.0);
+        }
+        return y;
     }
 
     template <typename Int>
@@ -133,7 +163,8 @@ namespace detail {
             d = -x / (k + alpha + 1.0) * p + (k / (k + alpha + 1.0)) * d;
             p = d + p;
         }
-        return binom_alpha(n, alpha) * p;
+
+        return multiply_binom(n, alpha, binom_alpha(n, alpha), p);
     }
 
     // Integer-degree C_n^(alpha)(x). For |x| >= 1e-5, forward recurrence on the normalized values
@@ -199,7 +230,7 @@ namespace detail {
             // avoid loss of precision
             return sign * 2.0 * alpha / n * p;
         }
-        return sign * binom(n + 2.0 * alpha - 1.0, n) * p;
+        return sign * multiply_binom(n, 2.0 * alpha - 1.0, binom(n + 2.0 * alpha - 1.0, n), p);
     }
 
     template <typename T>
@@ -444,7 +475,7 @@ XSF_HOST_DEVICE inline double eval_sh_jacobi(double n, double p, double q, doubl
 
 template <typename Int, cxx::enable_if_t<cxx::is_integral_v<Int>, int> = 0>
 XSF_HOST_DEVICE inline double eval_sh_jacobi(Int n, double p, double q, double x) {
-    return detail::eval_jacobi_l(n, p - q, q - 1.0, 2.0 * x - 1.0) / binom(2.0 * n + p - 1.0, n);
+    return detail::eval_sh_jacobi_l(n, p, q, x);
 }
 
 XSF_HOST_DEVICE inline float eval_sh_jacobi(float n, float p, float q, float x) {
@@ -457,11 +488,7 @@ XSF_HOST_DEVICE inline float eval_sh_jacobi(float n, float p, float q, float x) 
 
 template <typename Int, cxx::enable_if_t<cxx::is_integral_v<Int>, int> = 0>
 XSF_HOST_DEVICE inline float eval_sh_jacobi(Int n, float p, float q, float x) {
-    return detail::eval_jacobi_l(
-               n, static_cast<double>(p) - static_cast<double>(q), static_cast<double>(q) - 1.0,
-               2.0 * static_cast<double>(x) - 1.0
-           ) /
-           binom(2.0 * n + static_cast<double>(p) - 1.0, n);
+    return detail::eval_sh_jacobi_l(n, static_cast<double>(p), static_cast<double>(q), static_cast<double>(x));
 }
 
 XSF_HOST_DEVICE inline cxx::complex<double> eval_sh_jacobi(double n, double p, double q, cxx::complex<double> x) {
