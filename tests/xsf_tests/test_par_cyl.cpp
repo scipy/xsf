@@ -52,6 +52,50 @@ TEST_CASE("pbdv and pbvv derivative when |v| + 1 rounds up", "[pbdv][pbvv][xsf_t
     REQUIRE(error <= rtol);
 }
 
+TEST_CASE("pbdv and pbvv for large x", "[pbdv][pbvv][xsf_tests]") {
+    // The asymptotic series stopped too early.
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+
+    def pbdv(v, x):
+        f = lambda t: mpmath.pcfd(v, t)
+        return f(x), mpmath.diff(f, x)
+
+
+    def pbvv(v, x):
+        f = lambda t: mpmath.pcfv(-mpmath.mpf(v) - 0.5, t)
+        return f(x), mpmath.diff(f, x)
+
+
+    for fn, v, x in [(pbdv, -0.75, 8.5), (pbvv, 0.5, 8.5)]:
+        f, d = fn(v, x)
+        print(f"{fn.__name__}({v!r}, {x!r}) = ({float(f)!r}, {float(d)!r})")
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<bool, double, double, double, double>;
+    auto [is_pbdv, v, x, desired_f, desired_d] = GENERATE(
+        test_case{true, -0.75, 8.5, 2.848805457725527e-09, -1.2353047337571122e-08},
+        test_case{false, 0.5, 8.5, 2312259.2919083238, 9403598.646258563}
+    );
+
+    double f, d;
+    if (is_pbdv) {
+        xsf::pbdv(v, x, f, d);
+    } else {
+        xsf::pbvv(v, x, f, d);
+    }
+    const double rtol = 2e-14;
+    CAPTURE(is_pbdv, v, x, f, d, desired_f, desired_d, rtol);
+    REQUIRE(xsf::extended_relative_error(f, desired_f) <= rtol);
+    REQUIRE(xsf::extended_relative_error(d, desired_d) <= rtol);
+}
+
 TEST_CASE("pbdv and pbvv at v = -0.0", "[pbdv][pbvv][xsf_tests]") {
     // Regression test for gh-418: v = -0.0 took the negative-order path.
     SET_FP_FORMAT()
