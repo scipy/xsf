@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cmath>
+#include <limits>
 
 #include <xsf/cpu/stats.h>
 
@@ -23,4 +24,20 @@ TEST_CASE("generalized inverse Gaussian PDF support", "[geninvgauss][xsf_tests]"
     // Mirrors https://github.com/scipy/scipy/blob/v1.18.1/scipy/stats/tests/test_distributions.py#L952-L957
     REQUIRE(xsf::cpu::geninvgauss_pdf(0.0, 0.5, 0.5) == 0.0);
     REQUIRE(xsf::cpu::geninvgauss_pdf(2e6, 50.0, 2.0) == 0.0);
+    REQUIRE(xsf::cpu::geninvgauss_pdf(std::numeric_limits<double>::infinity(), 3.0, 1.0) == 0.0);
+}
+
+TEST_CASE("generalized inverse Gaussian density for large b", "[geninvgauss][xsf_tests]") {
+    // Regression test: the terms of the exponent cancelled
+
+    /*
+    from mpmath import mp, mpf
+
+    mp.dps = 60
+    x, p, b = mpf(1.0001), 3, mpf(10)**6
+    print(float(x**(p - 1) * mp.exp(-b * (x + 1 / x) / 2) / (2 * mp.besselk(p, b))))
+    */
+    const double pdf = xsf::cpu::geninvgauss_pdf(1.0001, 3.0, 1e6);
+    CAPTURE(pdf);
+    REQUIRE(xsf::extended_relative_error(pdf, 397.0304034412578) <= 1e-14);
 }
