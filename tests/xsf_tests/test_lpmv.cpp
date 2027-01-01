@@ -105,3 +105,32 @@ TEST_CASE("lpmv large negative order", "[lpmv][xsf_tests]") {
     CAPTURE(x, m, v, out, desired, error, rtol);
     REQUIRE(error <= rtol);
 }
+
+TEST_CASE("lpmv near x = 1 and x = 0", "[lpmv][xsf_tests]") {
+    // Regression test: 1 - x * x cancelled, e.g. lpmv(0.9999999, 20, 20.5) had a relative error of 4e-10.
+    // (1 - x) * (1 + x) is less accurate for tiny x, so that case checks the small-|x| side.
+
+    /*
+    If you want to check the expected values below with mpmath, this is the script:
+
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    for m, v, x in [(20, 20.5, 0.9999999), (5, 7.3, 0.99999999), (80, 80.0, 6.123233995736766e-17)]:
+        print(f"lpmv({x!r}, {m}, {v}) = {float(mpmath.legenp(v, m, mpmath.mpf(x), type=2))!r}")
+    */
+    SET_FP_FORMAT()
+    using test_case = std::tuple<double, int, double, double>;
+    // GENERATE keeps the inputs out of constant folding, where clang would fuse 1 - x * x into a single-rounded FMA
+    auto [x, m, v, desired] = GENERATE(
+        test_case{0.9999999, 20, 20.5, 2.359082916832571e-43}, test_case{0.99999999, 5, 7.3, -5.630503709594375e-15},
+        test_case{6.123233995736766e-17, 80, 80.0, 5.4491512807162513e+141}
+    );
+
+    const double out = xsf::specfun::lpmv(x, m, v);
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 5e-15;
+    CAPTURE(x, m, v, out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
