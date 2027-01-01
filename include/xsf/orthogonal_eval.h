@@ -18,10 +18,47 @@ namespace detail {
         return binom(n + alpha, n);
     }
 
+    // P_n^(a,b)(1) = binom(n + a, n) (DLMF Table 18.6.1) for n >= 0
+    XSF_HOST_DEVICE inline double jacobi_one(double n, double a) {
+        if (n == 0) {
+            return 1.0;
+        }
+        if (n == 1) {
+            return a + 1.0;
+        }
+        if (a <= -1 && a == cxx::floor(a)) {
+            // 1 / Gamma(a + 1) = 0 (DLMF 5.2(i)), so 0 unless n is an integer below -a
+            if (n != cxx::floor(n) || n + a >= 0) {
+                return 0.0;
+            }
+            // binom(n + a, n) = (-1)^n binom(-a - 1, n) = (-1)^n / (n B(-a - n, n)) (DLMF 1.2.6, 5.12.1)
+            const double e = 1.0 / n / beta(-a - n, n);
+            return cxx::fmod(n, 2.0) == 0 ? e : -e;
+        }
+        // keep the int casts in cephes::beta in range
+        const double int_max = cxx::numeric_limits<int>::max();
+        if (n >= int_max || a < -int_max) {
+            return cxx::numeric_limits<double>::quiet_NaN();
+        }
+        return binom_alpha(n, a);
+    }
+
     template <typename T>
     XSF_HOST_DEVICE inline T eval_jacobi(double n, double alpha, double beta, T x) {
         double a, b, c, d;
         T g;
+
+        // hyp2f1 can have a pole at c = alpha + 1 = 0, -1, ..., so use the endpoint values
+        if (alpha <= -1 && alpha == cxx::floor(alpha) && n >= 0) {
+            if (x == 1.0) {
+                return jacobi_one(n, alpha);
+            }
+            if (x == -1.0 && n == cxx::floor(n)) {
+                // P_n^(alpha,beta)(-1) = (-1)^n P_n^(beta,alpha)(1) (DLMF Table 18.6.1)
+                const double e = jacobi_one(n, beta);
+                return cxx::fmod(n, 2.0) == 0 ? e : -e;
+            }
+        }
 
         if (alpha == -1 && cxx::abs(beta) == 1) {
             if (n == 0) {
@@ -51,6 +88,9 @@ namespace detail {
             return eval_jacobi(n, alpha, beta, x);
         } else if (n == 0) {
             return 1.0;
+        } else if ((x == 1 || x == -1) && alpha <= -1 && alpha == cxx::floor(alpha)) {
+            // the recurrence below can divide by zero
+            return eval_jacobi(static_cast<double>(n), alpha, beta, x);
         } else if (n == 1) {
             return 0.5 * (2.0 * (alpha + 1.0) + (alpha + beta + 2.0) * (x - 1.0));
         } else if (alpha == -1 && cxx::abs(beta) == 1) {
