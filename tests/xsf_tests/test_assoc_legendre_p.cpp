@@ -47,3 +47,24 @@ TEST_CASE("assoc_legendre_p norm m0 gh-78", "[assoc_legendre_p][xsf_tests]") {
         }
     }
 }
+
+TEST_CASE("assoc_legendre_p norm high degree", "[assoc_legendre_p][xsf_tests]") {
+    // Regression test: nan or wrong values for n >= 646 (int overflow in the degree recurrence).
+
+    /*
+    import mpmath
+
+    mpmath.mp.dps = 50
+
+    n, m, z = 2400, 10, 0.5
+    norm = mpmath.sqrt((2 * n + 1) / mpmath.mpf(2) * mpmath.factorial(n - m) / mpmath.factorial(n + m))
+    print(float(norm * mpmath.legenp(n, m, z, type=2)))
+    */
+    SET_FP_FORMAT()
+    const double out = xsf::assoc_legendre_p(xsf::assoc_legendre_norm, 2400, 10, 0.5, 2);
+    const double desired = -0.8307752064669947;
+    const double error = xsf::extended_relative_error(out, desired);
+    const double rtol = 1e-11;
+    CAPTURE(out, desired, error, rtol);
+    REQUIRE(error <= rtol);
+}
