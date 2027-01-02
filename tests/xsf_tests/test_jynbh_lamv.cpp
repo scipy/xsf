@@ -183,3 +183,22 @@ TEST_CASE("specfun::lamv 2 / pi", "[lamv][xsf_tests]") {
     CAPTURE(vl[0], desired, error, rtol);
     REQUIRE(error <= rtol);
 }
+
+TEST_CASE("specfun::lamv x is NaN", "[lamv][xsf_tests]") {
+    const double x = std::numeric_limits<double>::quiet_NaN();
+    for (double v : {0.5, 1.5, 2.5, 5.5}) {
+        int n = static_cast<int>(v);
+        int size = (n < 1 ? 1 : n) + 1;
+        std::vector<double> vl(size, 0.0);
+        std::vector<double> dl(size, 0.0);
+        double vm = 0.0;
+
+        xsf::specfun::lamv(v, x, &vm, vl.data(), dl.data());
+
+        CHECK(vm == v);
+        for (int k = 0; k <= n; k++) {
+            CHECK(std::isnan(vl[k]));
+            CHECK(std::isnan(dl[k]));
+        }
+    }
+}

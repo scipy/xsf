@@ -4002,6 +4002,17 @@ namespace specfun {
         const double pi = 3.141592653589793;
         const double rp2 = 2.0 / pi;
 
+        if (std::isnan(x)) {
+            int n_out = (int)v;
+            int max_idx = (n_out < 1) ? 1 : n_out;
+            *vm = v;
+            for (k = 0; k <= max_idx; k++) {
+                vl[k] = std::numeric_limits<double>::quiet_NaN();
+                dl[k] = std::numeric_limits<double>::quiet_NaN();
+            }
+            return;
+        }
+
         if (x < 0.0) {
             // Lambda_v is even, so its derivative is odd
             lamv(v, -x, vm, vl, dl);
