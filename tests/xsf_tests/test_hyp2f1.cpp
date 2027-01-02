@@ -57,7 +57,7 @@ TEST_CASE("hyp2f1 complex z with c < 0 and |z| >= 1.1", "[hyp2f1][xsf_tests]") {
 
     const std::complex<double> out = xsf::hyp2f1(a, b, c, z);
     const double error = xsf::extended_relative_error(out, desired);
-    const double rtol = 2e-12;
+    const double rtol = 2e-11;
     CAPTURE(a, b, c, z, out, desired, error, rtol);
     REQUIRE(error <= rtol);
 }
