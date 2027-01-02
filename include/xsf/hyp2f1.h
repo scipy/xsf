@@ -689,6 +689,21 @@ XSF_HOST_DEVICE inline cxx::complex<double> hyp2f1(double a, double b, double c,
         double m = cxx::round(a - b);
         return detail::hyp2f1_transform2_limiting_case(a, b, c, m, z);
     }
+    /* For c < 0 < a, b, the two terms can cancel, and Euler's transformation (DLMF 15.8.1) reduces that. The bounds are
+     * empirical, and avoid overflow for c near 0 and integer a - b up to rounding errors. */
+    const double d = cxx::abs(a - b);
+    const double ab_min = cxx::fmin(a, b);
+    if (c < -1e-10 && -c < 2 * (a + b) && a + b - c < 80 && ab_min >= 1 && d < cxx::fmin(15.0, ab_min - c) &&
+        cxx::abs(d - cxx::round(d)) > 1e-9) {
+        result = cxx::pow(1.0 - z, c - a - b);
+        if (cxx::abs(result) >= cxx::numeric_limits<double>::min()) { // no underflow
+            auto euler_generator = detail::Hyp2f1Transform2Generator(c - a, c - b, c, z);
+            result *= detail::series_eval(
+                euler_generator, cxx::complex<double>{0.0, 0.0}, detail::hyp2f1_EPS, detail::hyp2f1_MAXITER, "hyp2f1"
+            );
+            return result;
+        }
+    }
     auto series_generator = detail::Hyp2f1Transform2Generator(a, b, c, z);
     return detail::series_eval(
         series_generator, cxx::complex<double>{0.0, 0.0}, detail::hyp2f1_EPS, detail::hyp2f1_MAXITER, "hyp2f1"
