@@ -63,6 +63,16 @@ namespace detail {
      * and may adjust it again based on further analysis. */
     constexpr cxx::uint64_t hyp2f1_MAXITER = 3000;
 
+    XSF_HOST_DEVICE inline bool hyp2f1_use_limit(double x, double u, double v) {
+        /* Whether to use the limit of a transformation as x, a difference of parameters, approaches an integer. This
+         * is needed if x is an integer up to rounding errors, because the transformation then cancels. The limit loses
+         * accuracy if u or v is near a pole (0, -1, -2, ...), so the tolerance depends on the distance to it. */
+        const double dist_u = cxx::abs(u - cxx::fmin(cxx::round(u), 0.0));
+        const double dist_v = cxx::abs(v - cxx::fmin(cxx::round(v), 0.0));
+        const double tol = 1e-12 * cxx::fmin(1.0, cxx::fmin(dist_u, dist_v));
+        return cxx::abs(x - cxx::round(x)) < cxx::fmax(hyp2f1_EPS, tol);
+    }
+
     XSF_HOST_DEVICE inline double four_gammas_lanczos(double u, double v, double w, double x) {
         /* Compute ratio of gamma functions using lanczos approximation.
          *
@@ -466,7 +476,7 @@ namespace detail {
         if (m >= 0) {
             if (m != 0) {
                 auto series_generator = HypergeometricSeriesGenerator(a, b, 1 - m, 1.0 - z);
-                result += four_gammas(m, c, a + m, b + m) *
+                result += four_gammas(c, c - a - b, c - a, c - b) *
                           series_eval_fixed_length(
                               series_generator, cxx::complex<double>{0.0, 0.0}, static_cast<cxx::uint64_t>(m)
                           );
@@ -479,7 +489,7 @@ namespace detail {
                 series_eval(series_generator, cxx::complex<double>{0.0, 0.0}, hyp2f1_EPS, hyp2f1_MAXITER, "hyp2f1");
             return result;
         } else {
-            result = four_gammas(-m, c, a, b) * cxx::pow(1.0 - z, m);
+            result = four_gammas(c, -(c - a - b), a, b) * cxx::pow(1.0 - z, c - a - b);
             auto series_generator1 = HypergeometricSeriesGenerator(a + m, b + m, 1 + m, 1.0 - z);
             result *= series_eval_fixed_length(
                 series_generator1, cxx::complex<double>{0.0, 0.0}, static_cast<cxx::uint64_t>(-m)
@@ -499,9 +509,10 @@ namespace detail {
         /* 1 / z transform in limiting case where a - b approaches a non-negative integer m. Negative integer case
          * can be handled by swapping a and b. */
         auto series_generator1 = Hyp2f1Transform2LimitFinitePartGenerator(b, c, m, z);
-        cxx::complex<double> result = cephes::Gamma(c) * cephes::rgamma(a) * cxx::pow(-z, -b);
+        cxx::complex<double> result = cephes::Gamma(c) * cephes::rgamma(a);
         result *=
             series_eval_fixed_length(series_generator1, cxx::complex<double>{0.0, 0.0}, static_cast<cxx::uint64_t>(m));
+        result *= cxx::pow(-z, -b); // last, to avoid overflow
         cxx::complex<double> prefactor =
             cephes::Gamma(c) * (cephes::rgamma(a) * cephes::rgamma(c - b) * cxx::pow(-z, -a));
         double n = c - a;
@@ -671,7 +682,7 @@ XSF_HOST_DEVICE inline cxx::complex<double> hyp2f1(double a, double b, double c,
     }
     /* 1 - z transformation (DLMF 15.8.4). */
     if (0.9 <= z_abs && z_abs < 1.1) {
-        if (cxx::abs(c - a - b - cxx::round(c - a - b)) < detail::hyp2f1_EPS) {
+        if (detail::hyp2f1_use_limit(c - a - b, a, b)) {
             // Removable singularity when c - a - b is an integer. Need to use limiting formula.
             double m = cxx::round(c - a - b);
             return detail::hyp2f1_transform1_limiting_case(a, b, c, m, z);
@@ -682,7 +693,8 @@ XSF_HOST_DEVICE inline cxx::complex<double> hyp2f1(double a, double b, double c,
         );
     }
     /* 1/z transformation (DLMF 15.8.2). */
-    if (cxx::abs(a - b - cxx::round(a - b)) < detail::hyp2f1_EPS) {
+    // The limit also has poles at positive integers c - a.
+    if (detail::hyp2f1_use_limit(a - b, cxx::fmin(a, b), -cxx::abs(c - a))) {
         if (b > a) {
             cxx::swap(a, b);
         }
